@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1972 400" width="1972" height="400"><!-- Hyperal mark by S-HYPER (shyper.org/assets/mark.svg), redrawn by brand/mark.mjs -->
+<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="324"><stop offset="0" stop-color="#30bbff"/><stop offset=".5" stop-color="#3d84f0"/><stop offset="1" stop-color="#865cfc"/></linearGradient></defs>
+<g fill="none" stroke="url(#g)"><path stroke-width="12" d="M162 9.5L314.5 162L162 314.5L9.5 162ZM162 74L250 162L162 250L74 162ZM85.77388898809018 85.77388898809018L118.01795821019675 118.01795821019675M238.22611101190984 85.77388898809018L205.98204178980325 118.01795821019675M85.77388898809018 238.22611101190984L118.01795821019675 205.98204178980325M238.22611101190984 238.22611101190984L205.98204178980325 205.98204178980325"/><g stroke-width="11"><circle cx="36" cy="36" r="26.5"/><circle cx="288" cy="36" r="26.5"/><circle cx="36" cy="288" r="26.5"/><circle cx="288" cy="288" r="26.5"/></g></g>
+<text x="384" y="226" font-family="Mulish, sans-serif" font-weight="600" font-size="200" letter-spacing="-4" fill="#ffffff">Hyperal<tspan dx="40" fill="#865cfc" font-weight="400">Titan 1.0</tspan></text>
+<text x="390" y="340" font-family="Mulish, sans-serif" font-weight="500" font-size="44" letter-spacing="6" fill="#9ba0a6">222B · CODING · AGENTS</text>
+</svg>

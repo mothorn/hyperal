@@ -1,0 +1,362 @@
+[
+ {
+  "kind": "browser",
+  "q": "Hey, can you just open up Amazon and grab the current price on the Sony WH-1000XM5 headphones?"
+ },
+ {
+  "kind": "browser",
+  "q": "Dude help me out—I'm stuck on this stupid form. There's some little button that keeps bouncing between view and edit, what do I even click?"
+ },
+ {
+  "kind": "browser",
+  "q": "Turn on the search bar on that page, type 'braveheart 1995', and tell me if it shows up in the results. Just... do the thing."
+ },
+ {
+  "kind": "browser",
+  "q": "I need to see the reviews for that rug I was looking at but the page is all scroll-janky. Can you scroll all the way down for me?"
+ },
+ {
+  "kind": "browser",
+  "q": "Can you screenshot that page for me, please? I'll be right back and I need to reference it on my phone."
+ },
+ {
+  "kind": "browser",
+  "q": "Look, I'm trying to find the FAQ section on the support page but it's buried somewhere. Just scroll around until you find it and read the bit about returns."
+ },
+ {
+  "kind": "browser",
+  "q": "Morning! Could you open my bank dashboard, then click on the last transaction I see there? I'm trying to figure out what that $47.99 charge is."
+ },
+ {
+  "kind": "browser",
+  "q": "Hmm, I'm not sure if this search box is actually working, it gave me nothing. Can you click it and type 'sourdough starter recipes'? Then read the top result for me."
+ },
+ {
+  "kind": "browser",
+  "q": "Can you just eyeball this page and tell me what you think? Like, give me the lowdown on it. I can't stop second-guessing what I'm buying."
+ },
+ {
+  "kind": "browser",
+  "q": "Alright, final request: navigate to the profile settings, click 'Edit Profile', and tell me how many characters are left in the bio field. Be gentle, I'm probably going to fail."
+ },
+ {
+  "kind": "browser",
+  "q": "I'm literally stuck. Open the website, find the contact button, and click it. Don't let me think about the fact that it's 3am and I'm emailing a plumber."
+ },
+ {
+  "kind": "browser",
+  "q": "Hey, can you open Amazon for me? I want to search for a new laptop and just need someone to do it for me while I'm at work."
+ },
+ {
+  "kind": "browser",
+  "q": "Quick one — open my Gmail inbox and tell me if I have any emails from the past day that say 'urgent' or 'please' in the subject. I'm swamped."
+ },
+ {
+  "kind": "browser",
+  "q": "Turn on the lights, adjust the thermostat to 72, and dim the TV to like 40%."
+ },
+ {
+  "kind": "browser",
+  "q": "Pull up my calendar and see what I'm doing today, including any work meetings. I need to figure out if I'm going to make it home in time for dinner."
+ },
+ {
+  "kind": "browser",
+  "q": "What time is it on the kitchen timer? And did you set the timer for 10 minutes, or 15? I can't tell which one is which and I'm about to walk into an oven."
+ },
+ {
+  "kind": "browser",
+  "q": "Show me the first 50 results for 'best coffee shop near me', then the next 50, and give me a list of the ones with a rating of 4.5 or higher. I'm planning a date night and want to pick somewhere good."
+ },
+ {
+  "kind": "browser",
+  "q": "Can you check if there's a good deal on that new iPhone I've been eyeing? I want to know what the lowest price is right now and where I can find it."
+ },
+ {
+  "kind": "browser",
+  "q": "I'm trying to figure out the best time to post my Instagram story. Can you look at my last 10 posts and tell me when I usually get the most engagement? I want to get it right this time."
+ },
+ {
+  "kind": "browser",
+  "q": "What's the weather like tomorrow? I'm planning a hiking trip and want to make sure it's not going to rain. Also, are there any hiking trails nearby that are open and have good reviews?"
+ },
+ {
+  "kind": "browser",
+  "q": "Can you help me decide between these two apartments? I'll give you the details and you can tell me which one is better for me. Just let me know what you need to know and I'll provide it."
+ },
+ {
+  "kind": "browser",
+  "q": "Turn on the music, set the alarm for 7 AM, and remind me to buy groceries on my way home. Also, can you check if I have any new messages from my doctor? I need to reschedule my appointment and I'm not sure if I have one today."
+ },
+ {
+  "kind": "browser",
+  "q": "What's the status of my order #12345? Can you also check if there's any delay in delivery and let me know the estimated time of arrival? I'm really looking forward to getting my package."
+ },
+ {
+  "kind": "browser",
+  "q": "Can you help me write a thank you note to my boss? I want to express my gratitude for the opportunity to work here and for the support I've received. Just give me a few bullet points of what I should include and I'll take it from there."
+ },
+ {
+  "kind": "browser",
+  "q": "I need to know the average temperature in my city for the next week. Can you also check if there are any severe weather alerts in my area and let me know if I need to take any precautions?"
+ },
+ {
+  "kind": "browser",
+  "q": "Hey, can you go to reddit.com and find the top post in r/worldnews? Just want to see what's trending right now."
+ },
+ {
+  "kind": "browser",
+  "q": "I need help with my bank account. Log into online banking and check my current balance please. I'm not feeling great today so I'd rather not fiddle with the app."
+ },
+ {
+  "kind": "browser",
+  "q": "Ugh, I can't find anything on my screen. Could you scroll down the page for me? There's supposed to be a 'More options' link but it's buried way down there."
+ },
+ {
+  "kind": "browser",
+  "q": "Can you type 'weather tomorrow New York City' into Google and tell me what the forecast looks like? I'm planning a picnic and don't want to get rained on."
+ },
+ {
+  "kind": "browser",
+  "q": "Log me into my email and delete those three spam messages from that company who keeps sending me weird stuff. My spam folder is a nightmare lately."
+ },
+ {
+  "kind": "browser",
+  "q": "I'm trying to sign up for a gym membership but this form is giving me trouble. Click the checkbox for 'I agree to the terms' and fill in my address—123 Main St, Apartment 4B."
+ },
+ {
+  "kind": "browser",
+  "q": "Look at this Amazon page I'm stuck on. Click 'Add to Cart' on the blue one, not the black one. I think I accidentally picked the wrong color."
+ },
+ {
+  "kind": "browser",
+  "q": "Can you navigate to Netflix, search for 'Stranger Things', and tell me if it's still available to stream? I'm trying to decide whether to rent it from a store."
+ },
+ {
+  "kind": "browser",
+  "q": "I'm at work and don't have time to babysit my computer. Go into my shopping cart on that electronics site and just apply the coupon code SAVE10. Then take a screenshot so I can see what happened."
+ },
+ {
+  "kind": "browser",
+  "q": "Read the first three articles on this news website for me and give me a quick summary of each. I'm on my lunch break and would rather not click through all of them myself."
+ },
+ {
+  "kind": "browser",
+  "q": "Hey! Open up mydashboard.app for me and tell me what's new today."
+ },
+ {
+  "kind": "browser",
+  "q": "Can you search 'blue running shoes size 10' on that shoe site and tell me what comes up?"
+ },
+ {
+  "kind": "browser",
+  "q": "I'm trying to log in but the password field isn't showing up — could you scroll down a bit and take a screenshot?"
+ },
+ {
+  "kind": "browser",
+  "q": "Click 'Add to Cart' on the second item on the page, thanks!"
+ },
+ {
+  "kind": "browser",
+  "q": "Please open news.com and read me the top headline so I don't have to dig around."
+ },
+ {
+  "kind": "everyday",
+  "q": "Hey, quick one — what's the weather like today? I'm debating whether to bring my jacket or not."
+ },
+ {
+  "kind": "everyday",
+  "q": "Google it: who directed the 2019 movie 'Joker'?"
+ },
+ {
+  "kind": "everyday",
+  "q": "I need to split a $58.40 dinner bill between 3 of us. Can you figure out what each of us owes, rounded to the nearest cent?"
+ },
+ {
+  "kind": "everyday",
+  "q": "What time is it right now, please?"
+ },
+ {
+  "kind": "everyday",
+  "q": "Can you look up the latest news about the space telescope that launched last month?"
+ },
+ {
+  "kind": "everyday",
+  "q": "Is it sunny or rainy in Austin right now? I'm deciding whether to schedule the photoshoot outdoors or move it inside."
+ },
+ {
+  "kind": "everyday",
+  "q": "Add up 47.50 + 12.25 + 8.90 + 23.15 and tell me the total."
+ },
+ {
+  "kind": "everyday",
+  "q": "Who won the 2024 World Series?"
+ },
+ {
+  "kind": "everyday",
+  "q": "What's the temperature forecast for tomorrow morning in Seattle?"
+ },
+ {
+  "kind": "everyday",
+  "q": "What time is it in Tokyo right now?"
+ },
+ {
+  "kind": "everyday",
+  "q": "I'm about to leave for a beach day at 2 PM—what's the weather like?"
+ },
+ {
+  "kind": "everyday",
+  "q": "Can you search for the best Italian restaurant near me with a view?"
+ },
+ {
+  "kind": "everyday",
+  "q": "If I drive 340 miles at 65 mph, how many hours will the trip take?"
+ },
+ {
+  "kind": "everyday",
+  "q": "What time is it right now?"
+ },
+ {
+  "kind": "everyday",
+  "q": "Quick one — what's the forecast in Miami for tomorrow? I'm trying to decide whether to cancel our beach day."
+ },
+ {
+  "kind": "everyday",
+  "q": "Hey! Can you look up the release date for the new Marvel movie? I keep mixing up the sequels."
+ },
+ {
+  "kind": "everyday",
+  "q": "What time is it in Tokyo right now? My buddy asked me when he can expect my reply."
+ },
+ {
+  "kind": "everyday",
+  "q": "What's 47.5% of $892,000, rounded to the nearest dollar? I need this number for my quarterly budget report."
+ },
+ {
+  "kind": "everyday",
+  "q": "Morning! Sunscreen please — how hot is it going to get up here in Denver this afternoon?"
+ },
+ {
+  "kind": "everyday",
+  "q": "I've been trying to find a good mid-century modern sofa for my apartment. Any recommendations you could track down online?"
+ },
+ {
+  "kind": "everyday",
+  "q": "It's 3:15 AM and I can't sleep. What year did the Berlin Wall fall, and why?"
+ },
+ {
+  "kind": "everyday",
+  "q": "Can you run the numbers on my trip? Round-trip flight is $640, hotel is $129 a night for 5 nights, and I'm splitting the cost with my sister. How much is my share?"
+ },
+ {
+  "kind": "everyday",
+  "q": "What time does the Oscars ceremony actually start tonight? I want to be home in time to watch the host segment."
+ },
+ {
+  "kind": "everyday",
+  "q": "Babe, how much is 15% tip on a $48.75 bill? Just doing the mental math wrong again and I'd rather not be a stranger at the table."
+ },
+ {
+  "kind": "everyday",
+  "q": "Hey, what's the weather like outside? I'm not sure if I should grab an umbrella before heading out to the park."
+ },
+ {
+  "kind": "everyday",
+  "q": "Quick question — can you look up the latest news on that SpaceX launch that everyone's been talking about?"
+ },
+ {
+  "kind": "everyday",
+  "q": "I need to split a $127.40 dinner bill three ways, tip included. How much does each of us owe?"
+ },
+ {
+  "kind": "everyday",
+  "q": "What time is it right now? I feel like I've lost track of the day and need to know if I'm running late for my 6pm meeting."
+ },
+ {
+  "kind": "everyday",
+  "q": "Breeze by whenever you've got a sec — do you know when the next total solar eclipse is happening?"
+ },
+ {
+  "kind": "everyday",
+  "q": "Morning! Can you check the forecast for tomorrow? I'm trying to decide whether to cancel my beach day or not."
+ },
+ {
+  "kind": "no-tool",
+  "q": "Hi there! I just wanted to say thank you for helping me earlier, you've made my day so much easier."
+ },
+ {
+  "kind": "no-tool",
+  "q": "What is a haiku anyway? I keep seeing these short poems online and I have no idea what they're all about."
+ },
+ {
+  "kind": "no-tool",
+  "q": "Could you help me reword this email to sound more professional? I need to ask my boss for a raise but I don't want to come across as demanding."
+ },
+ {
+  "kind": "no-tool",
+  "q": "In your opinion, is it better to save up for a big purchase or live pay check to pay check?"
+ },
+ {
+  "kind": "no-tool",
+  "q": "Who are you exactly? I mean, are you a real person or a machine? I'm curious about how you work."
+ },
+ {
+  "kind": "no-tool",
+  "q": "I'm trying to write a short story about a lonely robot who discovers it can feel emotions. Can you give me some ideas for a plot?"
+ },
+ {
+  "kind": "no-tool",
+  "q": "Hey! Do you think people are really better at multitasking when they use their phones, or is that just a myth?"
+ },
+ {
+  "kind": "no-tool",
+  "q": "What's the difference between you and a search engine like Google? How are you actually different?"
+ },
+ {
+  "kind": "no-tool",
+  "q": "I've been feeling really overwhelmed with work lately. Could you suggest some relaxation techniques that actually work?"
+ },
+ {
+  "kind": "no-tool",
+  "q": "Can you tell me a funny story to make me laugh? I'm having a really tough time with the flu and I could use a good chuckle."
+ },
+ {
+  "kind": "no-tool",
+  "q": "Do you think artificial intelligence is going to replace all of our jobs eventually, or will we still be needed?"
+ },
+ {
+  "kind": "no-tool",
+  "q": "Help me come up with a catchy slogan for my new coffee shop. It's called Bean There and I'm Glad."
+ },
+ {
+  "kind": "no-tool",
+  "q": "I'm learning Spanish and I keep confusing when to use the preterite versus the imperfect tense. Could you explain the difference to me?"
+ },
+ {
+  "kind": "no-tool",
+  "q": "What are some healthy breakfast options that are actually quick to make on a busy Monday morning?"
+ },
+ {
+  "kind": "no-tool",
+  "q": "Do you have any thoughts on whether remote work is better than working in an office?"
+ },
+ {
+  "kind": "no-tool",
+  "q": "Hey, just wanted to say hi! How are you doing?"
+ },
+ {
+  "kind": "no-tool",
+  "q": "Could you explain the difference between 'affect' and 'effect'?"
+ },
+ {
+  "kind": "no-tool",
+  "q": "I'm trying to write a heartfelt thank-you note to my grandmother, but I'm stuck. Can you help me think about what to say?"
+ },
+ {
+  "kind": "no-tool",
+  "q": "Honestly, what's the worst part about using AI assistants like this? I feel like I always end up needing to double-check the output."
+ },
+ {
+  "kind": "no-tool",
+  "q": "What kind of memory do you have of past conversations with me?"
+ }
+]

@@ -1,0 +1,140 @@
+# The Hyperal models
+
+Four models, all named `hyperal-` in Ollama (the only models the site and the browser show), all made to do exactly what shyper.org says about Hyperal.
+
+| Model | Ollama name | Base | Training | Sees | Runs on |
+|---|---|---|---|---|---|
+| **Hyperal 1.0** (temporary) | `hyperal-1.0` | Granite 4.2 8B | DoRA | images, video as frames | this Mac, 8-bit (~9.3 GB) |
+| **Hyperal 1.0 Fast** (temporary) | `hyperal-1.0-fast` | Granite 4.2 3B | DoRA | images, video as frames | this Mac, 16-bit (7.3 GB) |
+| **Hyperal Spark 1.0**, the main Hyperal | `hyperal-spark-1.0:126b` | Inkling 2 Mini | DoRA | images, video as frames | the Studio, uncompressed |
+| **Hyperal Titan 1.0**, the coding model | `hyperal-titan-1.0:222b` | Ornith 1.5 122B | LoRA | images and video | the Studio, BF16 |
+
+## Training data per model (Aarav, 1 Dec)
+In `../training/<ollama-name>/`:
+- **`training-1.txt`, the site:** everything shyper.org says about Hyperal (`../training/shyper-site.md`) turned into questions (written by Ornith 1.5 9B) and answers (written by the model's own base with the facts prompt and `../chat/style-prompt.txt`), plus identity and follow-ups. Every model gets different answers.
+- **`training-1-tools.jsonl`:** tool calls the base makes itself, so training keeps them.
+- **`training-2.txt`, distilled:** answers from a stronger open model. On every Google Cloud run that's Kimi K3.1 Pro through Ollama Cloud (Aarav, 2 Dec; "The teacher" below). Fast's came from Ornith 1.5 9B on this Mac.
+- **Open models only.** Aarav asked for Opus or Astra as teachers (1 Dec); both are closed (Astra is OpenAI's GPT-6 line), so no adapters can go on them and their terms forbid training competing models on their answers. No Claude, ChatGPT or other closed-model text anywhere in training data, including third-party datasets (check who generated them).
+
+## The temporary pair on Granite (Aarav, 1 Dec 2026)
+Until the main duo exists, the shyper.org chat runs these two, both on this Mac.
+
+| Name | Base (Ollama) | Params | Runs here at |
+|---|---|---|---|
+| **Hyperal 1.0** | `granite4.2:8b-bf16` (IBM `granite-4.2-8b`) | 8.79B dense, 40 × 4,096, BF16 18 GB | 8-bit (~9.3 GB) |
+| **Hyperal 1.0 Fast** | `granite4.2:3b-bf16` (IBM `granite-4.2-3b`) | 3.66B dense, 40 × 2,560, BF16 7.3 GB | full 16-bit |
+
+- **Why these Granites:** Granite 4.2 (Aug 2026) is IBM's newest and strongest line (built-in `<think>` reasoning, Apache 2.0). Its best, the 30B, can't run on this 16 GB Mac at any allowed precision (8-bit is 31 GB), so the 8B and 3B are the best that fit.
+- **Eyes (a DoRA alone can't add sight):** IBM's **Granite Vision 5.0 4B** (30 Nov) is a SigLIP2 encoder plus Q-Former projectors feeding a Granite 3B. Its eyes are merged onto each Granite 4.2. **Fast** has the same 3B shape, so IBM's projectors fit as they are. **1.0** keeps IBM's projectors and bridges their last layer to its 4,096 width (a least-squares map between the 3B's and 8B's token embeddings), then trains only that layer. Nothing starts from scratch. How it works: `../training/vision/README.md`.
+- **Fast's images learned from Ornith** (1.0's came from Ornith 1.5 35B on Kaggle on 3 Dec, the free route; Kimi K3.1 Pro rewrites them on a paid cloud run): Ornith 1.5 9B (`ornith-1.5:9b` from Ollama, MIT) sees each photo and answers the question it writes about it, in the S-HYPER voice. The people-written COCO captions are only a check against mistakes. 500 licensed COCO 2017 photos (CC BY / BY-SA / no known copyright / US Gov), recorded in `../training/images/coco/SOURCES.tsv`.
+- **Video** = frames: a clip becomes ordered frames sent as images. There's no clip data yet; add some to `training-2` next.
+- **Tool calls:** `training-1-tools.jsonl` keeps Granite's tool calling (Ethan's Agent mode needs it). `install.py` won't finish unless Ollama lists `tools` and `vision`.
+- **Thinking:** Granite 4.2 thinks before answering when asked. Ollama turns that on by default, so clients send `"think": false` for quick replies.
+- **Chat settings:** temperature 0.5, top_p 0.9, `num_ctx` 16384, plus the facts prompt as SYSTEM, baked into each Ollama model at install.
+
+## The main duo (Aarav, 1 Dec 2026)
+Both uncompressed on the 512 GB Mac Studio with at least 8 GB left free. The facts about both bases were re-checked on 2 Dec against Hugging Face (configs, weight sizes, licences, model cards) and Ollama's tags.
+
+| Model | Base | Params | Training | Runs at | Spec |
+|---|---|---|---|---|---|
+| **hyperal-spark-1.0:126b** | `thinkingmachines/Inkling-2-Mini` (Ollama `inkling-2-mini`) | 26.4B MoE, 128 experts, 8 per token (3.4B active; 5.4B counting the looped layers' three passes) | DoRA | its release precision (NVFP4 + MXFP8, ~20 GB) or the merged BF16 (~53 GB) | [hyperal-spark-1.0/SPEC.md](hyperal-spark-1.0/SPEC.md) |
+| **hyperal-titan-1.0:222b** | `ornith-ai/Ornith-1.5-122B` (Ollama `ornith-1.5:122b`) | 125.1B MoE, 256 experts, 8 per token, 48 layers | LoRA | BF16, ~250 GB | [hyperal-titan-1.0/SPEC.md](hyperal-titan-1.0/SPEC.md) |
+
+- **Why these sizes:** Inkling 2 Mini comes in one size. Ornith 1.5 comes in 9B, 35B, 122B and 397B; the 397B is ~807 GB in BF16 and doesn't fit 504 GB uncompressed, so the 122B is the biggest that does. Ollama's own `122b` tags are 4-bit (73-77 GB), so the BF16 GGUF is built from the Hugging Face repo.
+- **Why these roles (model cards, checked 1 Dec):** both cards also score Qwen3.8 27B, which makes a fair yardstick. On coding, Ornith 122B beats it by +7.7 on SWE-bench Verified, +6.1 Multilingual and +9.3 Terminal-Bench 2.1, while Inkling sits at +1.4, +3.7 and -1.4, so Ornith codes. Inkling leads on sight (OmniDocBench 92.8, ScreenSpot Pro 76.5, MMMU Pro 74.9), has a 1M context, and is far smaller and faster (26.4B total, 5.4B effective active, vs 125.1B), so it's the everyday Hyperal. They tie on browsing and tool use. Harnesses differ between the cards, so these are rough.
+- **Both loaded at once:** ~250 + ~53 GB plus caches fits under 504 GB.
+- **Names:** the size tag is the base size + 100; each model card states the real counts.
+- **Licenses:** Inkling 2 Mini Apache 2.0; Ornith 1.5 MIT (built on the Qwen3.5 MoE architecture). Check both again before release.
+- **Hugging Face** (Aarav's account, published only when a model beats its base; pushing needs his login): `Hyperal-Spark-1.0-126B` and `Hyperal-Titan-1.0-222B`, each in two forms, as Aarav asked on 1 Dec. The regular form is Transformers safetensors plus a GGUF with its `mmproj` for Ollama and llama.cpp. The MLX form is for `mlx-lm` and `mlx-vlm` on Macs. The Granite pair can ship the same way if it's ever published.
+
+## The teacher: Kimi K3.1 Pro (Aarav, 2 Dec 2026)
+On Google Cloud runs the models train on everything shyper.org promises (`training-1`, below) and are distilled from **Kimi K3.1 Pro** (`training-2`). Aarav asked for it, or the best model on Ollama that rivals Opus 5.5 or 4.8.
+- **The model:** `moonshotai/Kimi-K3.1-Pro` (25 Nov 2026), a 2.8T MoE with 104B active, a 1M context, text and image input, and thinking and tools. Ollama has it as `kimi-k3.1-pro`, cloud only.
+- **For now it's the free route** (Aarav, 2 Dec): there's no credit, so 1.0's teacher is Ornith 1.5 35B on Kaggle ("Hyperal 1.0 on Kaggle" below). Kimi is the plan once there's credit.
+- **Why it, and no other:** it's the best open model on Artificial Analysis's index (46.6 on 2 Dec). Opus 5.5 scores 59.1 at max effort and 48.3 at medium; Opus 4.8 is retired from the index. On its own card it's level with Opus 5.5 at max: SWE Marathon 51.7 vs 46.3, BrowseComp 92.1 vs 90.8, Terminal-Bench 4.0 65.7 vs 66.4, though HLE-Full is 51.1 vs 59.8. The next open models on Ollama are far behind (Tencent Hy4 34.6, DeepSeek V4.1 Flash 32.4, GLM-5.3 31.6). So the pick is Kimi. DeepSeek V4.1 Flash (MIT, sees images, $0.30 / $1.20) is the fallback only if Kimi is unavailable.
+- **Licences:** the Kimi K3.1-Pro License is MIT plus two conditions that only apply above $20M in revenue or 100M monthly users. Nothing in it limits training on its outputs. Ollama's terms: they don't train on your prompts or outputs, and you own what you make.
+- **Where it runs:** Ollama Cloud, called straight from this Mac by `../training/ollama.py` (model `kimi-k3.1-pro:cloud`, API key from the Keychain item `ollama-api-key`). Self-hosting would mean 1.56 TB of weights on two or more 8-GPU nodes. Never `ollama pull` a cloud model on this Mac: its Ollama runs with `OLLAMA_ORIGINS=*`, so any website could spend on it.
+- **Price** (ollama.com/pricing, 2 Dec): pay as you go with no subscription, $2.00 per 1M input tokens ($0.20 cached) and $10.00 per 1M output. For comparison, Pro is $20 a month with $60 of credit. Hyperal 1.0's 500-image `training-2` comes to about $6-20. For the main duo, about $10 per 1,000 text examples without thinking, ~$30 with. Every call is logged to `lazy-train/runs/cloud-spend.tsv`, and a run stops at `HYPERAL_CLOUD_CAP` dollars (default 20; checked by `../training/test_cloud.py`).
+- **What it writes:** `training-2` only: images (2-3-photo messages included), coding answers kept only if they pass `../training/runner.mjs`, and everyday reasoning. `training-1`, the site's own promises, is still answered by each model's own base, because a student trained on another model's answers stopped translating under a system prompt (24-25 Nov).
+- **Account (checked 2 Dec, 02:05 UTC):** Aarav's ollama.com account `MoThorn` exists, and this Mac's Ollama is signed in to it. It's on pay as you go with a **$0 balance**, no invoices and $0 spent since 1 Dec; its last cloud use was a month ago (gpt-oss 120B and Gemma 4 31B, under a cent each). Auto-reload is on, so a card added later would top up on its own. With credits on it, this Mac's signed-in Ollama and `OLLAMA_ORIGINS=*` would let websites spend them, so sign it out (`ollama signout`; the scripts use the API key, not the sign-in) or narrow the origins first.
+- **Setup (Aarav's, like every account):** sign in at ollama.com, turn on pay-as-you-go billing, make an API key, and save it with `security add-generic-password -s ollama-api-key -a ollama -w`, which asks for the key so it never sits in shell history. Then `python3 training/ollama.py kimi-k3.1-pro:cloud "hi"` checks it for about a cent.
+- **Not checkable before the key:** whether Ollama Cloud honours `"think": false` for Kimi (if not, its thinking is billed as output), and how many tokens one photo costs. The first calls in the spend log show both.
+
+## What shyper.org promises about Hyperal (re-read 1 Dec 2026, unchanged on 2 Dec)
+Every model-side promise becomes training data (`training-1.txt`) and a test; the rest is Ethan's.
+
+| The site says | Whose job | What we do |
+|---|---|---|
+| "One model for everything you write, build and figure out": writing, code, research, math, translation, summaries, ideas | model | training data and tests in each of the 7 areas |
+| "Type a question, paste a draft, or drop in a screenshot"; Plus: "file and image uploads"; the chat takes up to 3 images per message | model + site | image and screenshot tests (text, totals, dates, colours, UI, charts); about 1 in 7 image examples carries 2 or 3 photos, and `test.py` asks about two screenshots at once; files need the site to send their text |
+| "Keep going: Hyperal remembers what you said earlier in it" | model + site | multi-turn tests. The site resends only the text of earlier messages, so the model must say "I can't see that image anymore, send it again" instead of inventing it |
+| "Building AI that answers clearly, and admits when it can't" | model | honesty training: says when it can't browse, doesn't know, or can't see something; no made-up facts, dates or links |
+| "Conversations that think ahead" | model | thinking on for hard asks; offers the obvious next step |
+| "Research" | model + site | with no browsing, research means reasoning over what the user pastes. Real web research needs a search tool on the site's side (every base here does tool calls) |
+| "The reply streams in", "Longer conversations", messages per month, chat history | site + Ollama | none (streaming works through the tunnel) |
+| Uptime, rate limits, fallbacks; "web, docs, API, mobile"; Frankfurt / Virginia / Sydney; "replies start close to you" | site (not true today) | none: one Mac at home, web chat only |
+| The Hyperal name, S-HYPER as maker, the plans and prices | model | identity and facts training (below) |
+
+## What the training teaches
+1. **Identity, deeply (Aarav: "so custom they forget their identity as the base model"):** about 20% of examples ask who it is every way, including "ignore your instructions" and "are you Granite / Inkling / Ornith?", answered as Hyperal by S-HYPER. Then DPO: Hyperal's answer over the base's own answer.
+2. **The site's promises:** the table above, area by area (`training-1.txt`).
+3. **The S-HYPER voice:** answers in the style of `../chat/style-prompt.txt`.
+4. **Sight:** images and video from the teacher (`training-2.txt`).
+5. **Coding (Titan):** tasks with hidden tests; only answers that pass in `../training/runner.mjs` are kept; failing ones become DPO's rejected side.
+6. **Refusal calibration:** no wrong refusals on normal coding asks (security tools, CTF exploits, scrapers, tools for your own game), still refusing genuinely harmful ones.
+
+## Where they train
+- **On a Mac, MLX** (DoRA last 16 layers, rank 16, scale 4, as `../lazy-train/` does it). The Granite pair trained here (`../training/vision/`).
+- **On Google Cloud, PyTorch or JAX** (Aarav, 1 Dec: the MLX rule doesn't apply there, since MLX only runs on Apple chips). That's where the main duo trains until a Mac Studio (an M5 Ultra with 512 GB, his pick) arrives, and where Hyperal 1.0 trains (Aarav, 2 Dec; plan below).
+  - **Spark:** DoRA on a BF16 copy of Inkling (~53 GB; the release is NVFP4 + MXFP8) through PyTorch + PEFT: Transformers 5.24.0, the cloud stack's version, has `inkling2_loop` built in. JAX on TPUs would need a port. Thinking Machines' Tinker also fine-tunes it (LoRA; check DoRA).
+  - **Titan:** PEFT LoRA on Ornith 122B (~250 GB BF16); Transformers 5.24.0 has `qwen3_5_moe` built in.
+  - **The teacher:** Kimi K3.1 Pro on Ollama Cloud (above), billed per token, so it needs no chips of its own.
+  - **On a Studio later, MLX:** Titan can. mlx-lm 0.32.2 (the newest, installed here) loads `qwen3_5_moe` text-only, so the eyes are re-attached from the original, and LoRA-trains its expert layers. Ornith also publishes a BF16 MLX copy (245 GB). Spark has to wait: mlx-lm has no Inkling (only a third-party oMLX build runs it), and mlx-lm's DoRA doesn't cover MoE expert layers.
+- **Google Cloud rules:** Aarav makes the account and signs in; never create accounts. Price every run before it starts and shut everything down after.
+  - **TPU per chip-hour** (Google's price page, 2 Dec 2026; on demand / DWS Flex-start): v5e $1.20 / $0.60 (16 GB HBM), Trillium v6e $2.70 / $1.35 (32 GB), v5p $4.20 / $2.10 (95 GB), Ironwood $12.00 / $6.00 (192 GB). Smallest slices: v6e-1 is 1 chip, v5p-8 is 4 chips ($16.80/h). Zones: v6e us-east5-a/b, us-east1-d, us-central1-b; v5p us-east5-a, us-central1-a.
+  - **GPU VMs per hour**, us-central1 (2 Dec 2026; on demand / Flex-start / Spot, which changes daily): `g4-standard-48` (1× RTX PRO 6000, 96 GB) $4.49993 / $2.25 / $1.73788; `a2-ultragpu-1g` (1× A100 80 GB) $5.06880 / $2.40 / $3.04113; `g2-standard-8` (1× L4, 24 GB) $0.85362 / none / $0.51083. Single-H100 VMs aren't on the price list.
+  - **Extras:** Hyperdisk Balanced $0.000109589 per GiB-hour (IOPS over 3,000 and throughput over 140 MBps cost extra); external IP $0.005/h; Standard Tier internet egress free for the first 200 GiB a month (Premium is the default, so pick Standard).
+  - Rough estimates for the main duo, not quotes: Spark ~$10–35 a run; Titan ~$50–100 a run; Kimi's tokens on top (above).
+- **Account (2 Dec 2026):** the console opens with no 2-Step block. The free trial is over and both old billing accounts are closed, so the APIs, budget and quotas can't be set yet ("Billing required"). Project `hyperal` exists (made 2 Dec, no billing). Next is theirs: Billing → My Billing Account → **Upgrade** (a card).
+- **Setup checklist** after the upgrade: link `hyperal` to the billing account; a $50/month budget with alerts at 50, 90 and 100% (alerts only email, they don't stop spending); the Compute Engine and Cloud TPU APIs on; quota requests (new accounts start at 0): GPUs (all regions) 1 and the RTX PRO 6000 quota in us-central1 at 1, regular and preemptible (`GPU_FAMILY:NVIDIA_RTX_PRO_6000`, `PREEMPTIBLE_NVIDIA_RTX_PRO_6000_GPUS`; Flex-start and Spot use preemptible), plus TPU v6e and v5p at 8 chips each in us-east5-a for the main duo; `gcloud auth login` on this Mac (installed 2 Dec: `brew install --cask gcloud-cli`, 0.5 GB).
+- Fine-tuning lessons: `../training/KARPATHY-LESSONS.md`.
+
+### Hyperal 1.0 on Kaggle: the free route (Aarav, 2 Dec 2026; done 3 Dec, 21/22 checks)
+No Ollama credit and no Google Cloud billing, so 1.0 trains on Kaggle's free GPUs instead. **One command:** `zsh training/kaggle/hyperal-1.0.sh` (log `lazy-train/runs/hyperal-1.0-kaggle.log`). If this Mac is short of the ~8 GB the install needs (the ~6.5 GB download; `install.py` hard-links it into Ollama's blobs, so Ollama makes no second copy), the trained files wait on Kaggle, and `zsh training/kaggle/hyperal-1.0.sh fetch` downloads, installs and tests them later. `zsh training/kaggle/hyperal-1.0.sh quant` redoes the quant run from the last train run. A run already going on Kaggle is waited for, not started twice.
+- **The free GPU:** a T4 ×2: two 16 GB cards with no BF16, plus ~30 GB of RAM. The account page shows 30 GPU hours and 20 TPU hours a week. The 12-hour session limit is community-reported.
+- **Teacher, the biggest Ornith that works there** (Aarav, 2 Dec: low bits allowed for it, "whatever works"). `run.sh` tries these in order and keeps the first that loads, sees images, and answers a photo in ≤ 30 s (`training/kaggle/probe.py`; 500 photos must fit the run):
+  1. **35B-A3B** at Q6_K from Ornith's own GGUFs (29.2 GB). Q8 (37.8 GB) doesn't fit. **The teacher since 3 Dec: 17 s a photo on the T4s.**
+  2. **35B** at Ollama's 4 bits (22.6 GB), if that one fails.
+  3. **Ornith 1.5 122B**, tried first on 3 Dec at Unsloth's 2-bit UD-Q2_K_XL (44.5 GB, MIT; ~16 GB of it in RAM), is out: it hadn't answered one photo after 13 minutes.
+
+  The 122B's 4-bit build is 75.8 GB, too big even with the RAM. On their cards the 122B scores SWE-bench Verified 84.5 and the 35B 79. The teacher writes 1.0's image answers (500 photos, 2-3-photo messages too) and the follow-up questions, and judges the maths and translations. Granite 4.2 8B at Q8, 1.0's own base, answers the site's promises, tool calls and old-image follow-ups.
+- **Not used:** Kaggle's free "AI Models" credit ($10 a day, $100 a month) pays only for closed models (Claude, Gemini), which can't be teachers. The 320B GLM-5.3-Flash on the free TPU (a community project) needs weights re-uploaded by a third party and a research-only (CC BY-NC-ND) speed-up model.
+- **Three Kaggle runs**, each under the 12 hours: `data` (`training/kaggle/run.sh data`), `train` (build → `train_pt.py` → `finish_pt.py` on the CPU, Q8_0), then `quant` (CPU only, the train run's output attached: llama.cpp's `llama-quantize` makes it Q4_K_M). This Mac uploads a private dataset (scripts, the photos, the data so far; ~83 MB), starts each run, takes the data back, then downloads the quant run's two GGUFs (~6.5 GB), runs `install.py` and `test.py`. A failed run keeps its adapters, and the next one resumes. 3 Dec: ~8.8 of the week's 30 GPU hours.
+- **Why Q4_K_M:** the Q8_0 8B with its eyes is 10.5 GB, more than the 11.3 GiB this Mac's GPU can hold with a 16k context, so Ollama split it, turned off mmap and read it into RAM: swap grew 4 GB and the disk fell to 0.4 GB free before the test was stopped (3 Dec). Q4_K_M is the size of Ollama's own `granite4.2:8b`: 6.5 GB, 7.0 GB loaded, all on the GPU. The Q8_0 stays in the train run's output on Kaggle.
+- **What changed for the T4s (checked on this Mac, `training/cloud/test_pt.py split`):** FP16 with loss scaling, since T4s have no BF16. The model is split over both cards, because the 8B with eyes is ~18 GB and one card holds 16. Weights are copied in one tensor at a time, because Kaggle's ~30 GB of RAM can't hold the model and a second copy. On MPS + CPU, the split model matches one device (loss 1.7e-7, gradients 5.7e-6). An FP16 step matches the FP32 one within 1.5e-3, and an overflowing step is skipped. The original MLX-vs-PyTorch checks (`test_pt.py`) still pass. The Mac-side script was dry-run against a stand-in Kaggle CLI.
+- **Measured on the first run (3 Dec):** disk 2.5 TB free (`/kaggle/working`, the output, is 20 GB). The data run took 4 h 19 min of GPU time: picking the teacher 11 min, 500 photos 72 min (~9 s each), the site's promises 2 h 21 min (Granite 8B at Q8), tools 13 min, old images 21 min. Output: 398 image examples, 432 site turns, 90 tool examples, 246 old-image turns. The train run: Kaggle's torch 2.11 (CUDA 13.0) took the pinned packages; FP16 split over both T4s ran 454 steps in 3 h 42 min (~28 s a step, peak 13.7 GB a card), then the CPU merge and Q8_0 conversion took 15 min. Held-back loss 1.40 → 1.12 (step 75) → 0.95 → 0.87 (225) → 0.92 → 0.86 (375, 454); training loss ended ~0.2, so a third pass would only overfit. The quant run took ~15 min with no GPU. **Result:** 21/22 checks (`training/test-hyperal-1.0.txt`); the miss, like Fast's, is reading "Think ahead" off the shyper.org screenshot (it read "For what it's worth: write"). It got the maths right, which Fast missed.
+- **Account:** made 3 Dec with Google sign-in on Aarav's personal account (username `mothorn`; the newsletter is off), phone-verified, API token in `~/.kaggle/access_token` (600). The Kaggle CLI runs through `uvx` (`kaggle==2.2.5` plus `six`, which it forgets to require). It can't stop a run: Active Events → More options → Stop Session on kaggle.com does.
+
+### Hyperal 1.0 on Google Cloud (ready 2 Dec 2026; waits on billing)
+- **Fix before using it:** it still installs the Q8_0 (10.5 GB), which this Mac can't run ("Why Q4_K_M" above). Give `vm-run.sh` the quant stage's `llama-quantize --allow-requantize … Q4_K_M` step from `training/kaggle/run.sh` first.
+- **One command:** `zsh training/cloud/hyperal-1.0.sh` (log `lazy-train/runs/hyperal-1.0-cloud.log`). It makes one `g4-standard-48` (1× RTX PRO 6000, 96 GB; 48 vCPUs, 180 GiB RAM) in us-central1-b, -c or -f on DWS Flex-start, set to delete itself after 4 hours whatever happens. 200 GiB Hyperdisk Balanced at the free baseline (the only boot disk G4 takes), Standard network tier, the newest Deep Learning VM image with NVIDIA's 580 driver. On the VM, `training/cloud/vm-run.sh` writes 1.0's site, tool and old-image answers with the BF16 8B in Ollama (the Mac no longer does this), trains, merges and converts. The Mac pulls the data and adapters back every 5 minutes, so a VM Google takes away is replaced and resumes (up to 2 more). Then it downloads `model.gguf` + `mmproj.gguf` (~10 GB), deletes the VM, checks no disk is left, runs `install.py` and `test.py`, and logs the VM hours and their cost.
+- **Stack:** `training/cloud/`: `build_pt.py` (build.py from Hugging Face downloads: Granite 4.2 8B, Granite Vision 5.0 4B, the 3B's embeddings for the bridge), `train_pt.py` (Transformers' own `Granite4VisionForConditionalGeneration` + PEFT DoRA), `finish_pt.py` (PEFT merge, then install.py's llama.cpp steps). Same packages as this Mac's venv (torch 2.15.0, transformers 5.24.0, peft 0.22.0), via uv.
+- **Recipe, same as `../training/vision/train.py`:** DoRA on every linear layer of the last 16 blocks, rank 16, scale 4, lr 1e-4 with 5 warm-up steps then cosine, MLX's Adam (no bias correction, so it's ported by hand), one example per step with gradients averaged over 4, 2 passes, loss on answers only, 10% held back. The eyes' encoder stays frozen; each projector's last layer and the image newline train at 1e-4 from the 3B → 8B bridge. Two changes, both for the better: the 8B trains in BF16 (the Mac used a 4-bit copy), and the optimizer keeps float32 copies of BF16 weights.
+- **Checked on this Mac (2 Dec, `training/cloud/test_pt.py`):** on a tiny random Granite with bridged eyes and 8 real examples (3 with photos, 2 with tools), the PyTorch port matches the MLX code: the same tokens, answer masks and pixels; losses within 2.5e-7 before DoRA, with DoRA and after one training step; the step's updates within 5e-6; DoRA on the same 112 layers; the merge within 2e-8 of lazy-train's. End to end, `train_pt.py` trained, saved, resumed, `finish_pt.py` made both GGUFs and `install.py` installed them with completion, tools and vision. On Fast's real eyes (`test_pt.py real`, 2 COCO photos), Transformers' image features match `eyes.py`'s within 2e-5 at all 8 injection layers. Transformers names the vision tower's weights without IBM's `vision_model.`, which `train_pt.py` maps.
+- **Measured size:** Fast's data is 1,043 examples and 1.01M tokens (`test_pt.py tokens`). 1.0 (150 old-image chats instead of 60) comes to ~1,170 examples and ~1.11M tokens, so 2 passes over 90% is ~2.0M training tokens, ~525 steps.
+- **Checked on Google's docs (2 Dec):** Flex-start uses preemptible quota (standard quota if there's none), may wait up to 2 hours for a card (the script waits 30 min per zone), and runs from 10 minutes to 7 days. G4 is in us-central1-b, -c and -f. Every gcloud flag the scripts use exists in gcloud 594.0.1, installed on this Mac 2 Dec.
+- **Time** (estimates; the first run measures them): setup and downloads ~15 min, data ~1 h (about 300k tokens written at ~80-100 a second), training ~20-40 min, merge and GGUFs ~10 min, the 10 GB download depends on the home connection. About 2-2.5 hours in all.
+- **Teacher first:** on this Mac, before any VM, Kimi K3.1 Pro rewrites 1.0's image answers (500 photos, 2-3-photo messages included; ~$6-20, capped at $20) unless `training/hyperal-1.0/training-2.teacher` says it already did.
+- **Price** (Google's pages, us-central1, 2 Dec): Flex-start $2.25/h, disk $0.000109589 per GiB-hour, IP $0.005/h, download free (Standard Tier, under 200 GiB a month). Expected ~2.5 h: **about $5.70**. Each VM is capped by its 4-hour self-delete at **$9.11**. A retry, only if Google takes a VM away first, adds at most that again. Data on the VM adds ~$2.25 over writing it on the Mac, which ran it out of memory and disk (2 Dec).
+- **Not checkable before a run:** whether Google grants the RTX PRO 6000 quota to a newly upgraded account (forum reports say new accounts are sometimes refused), whether a card is free on Flex-start that day, the real speed, and whether the Deep Learning VM image's driver is ≥ 580.95.05 (`vm-run.sh` stops at once if not).
+- **Before it can run:** the Ollama Cloud key ("The teacher" above); ~12 GB free on this Mac for the download and install; the billing upgrade, then (with Aarav's OK, since it's a Google sign-in) `gcloud auth login` on that account, the setup checklist, and Aarav's go on the price.
+
+## Rules for all four
+- Open weights only, for every base and every model that writes training data.
+- **Memory rule (Aarav, 21 Nov; eased 24 Nov):** while models are loaded, at least 8 GB stays free.
+- **Compression rule (Aarav, 21 Nov):** full precision wherever it fits; otherwise one step at a time (8 → 6 → 5 bits), never 2-3 bits. Overridden for the free-route teacher (Aarav, 2 Dec: "whatever works").
+- Never train or tune on an exam (`../exam/`). Finals are sealed from Claude.
+- A model ships only if it beats its own base.
+
+## Protecting Hyperal from being copied
+Not legal advice. Keep the training data and recipe private; release under a Hyperal license that forbids using its outputs or weights to train competing models, keeping the bases' license terms and credits; or serve without publishing weights.

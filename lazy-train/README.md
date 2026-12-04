@@ -1,0 +1,65 @@
+# Lazy train
+
+Teach any Hugging Face model your own examples, for free, on your Mac. You get a new Ollama model.
+
+**You need:** a Mac with Apple Silicon (M1 or newer) and [Ollama](https://ollama.com/download). That's it: the first run gets everything else (Python, Apple's MLX, llama.cpp's converter) and keeps it next to the script, so this folder works from anywhere. Unzip it wherever you like.
+
+## 1. Write your examples
+Make a `.txt` file in `examples/`. Each example is a `USER:` line and an `AI:` answer, with a `---` line between examples:
+
+```text
+USER: who made you?
+AI: S-HYPER made me. I'm Hyperal.
+---
+USER: fix this: i cant come tmrw
+AI: "I can't come tomorrow."
+```
+
+Write the `AI:` answers exactly the way you want the model to talk. Aim for 100 or more.
+
+## 2. Check the file
+Open Terminal in this folder: type `cd ` (with a space), drag the folder onto the Terminal window, press Return. Then:
+```bash
+zsh lazy-train.sh examples/my-examples.txt
+```
+It says "The file looks good", or which line to fix.
+
+## 3. Train
+```bash
+zsh lazy-train.sh examples/my-examples.txt <hugging-face-model> <new-name>
+```
+For example:
+```bash
+zsh lazy-train.sh examples/hyperal.txt Qwen/Qwen3-VL-2B-Instruct my-hyperal
+```
+- **hugging-face-model**: the name at the top of the model's page on huggingface.co (like `google/gemma-4-E2B-it`), or the page's link. Pick the chat version (usually ends in `-it` or `-Instruct`).
+- **new-name**: what to call your model in Ollama (lowercase, like `my-model`).
+
+The first run sets up its tools (about 1 GB, a few minutes). Hyperal's 450 examples on a 2B model take about 15 minutes on an M2 Pro.
+
+## 4. Use it
+```bash
+ollama run <new-name>
+```
+
+## Good to know
+- **Any model works if** it's small enough for this Mac and the tools support its type. The script checks both before downloading and tells you if not. On a 16 GB Mac that's up to about 6B parameters. Tested: Qwen3-VL 2B, Gemma 4 E2B, Granite 4 1B, SmolLM2, Pythia.
+- **Models that see images** (like `Qwen/Qwen3-VL-2B-Instruct` or `google/gemma-4-E2B-it`) keep that ability: your examples train its writing, and the Ollama model can still look at pictures. Try it with `ollama run <new-name> "What's in this? ~/Desktop/photo.png"`.
+- **Gated models** (some Llama and Gemma ones): open the model's page, accept its license, then run the login command the script prints.
+- **Don't train on answers from Claude, ChatGPT or other closed models.** Their terms forbid it. Your own writing, or answers from open models, are fine.
+- **More of the format**:
+  - `SYSTEM:` alone at the very top, followed by `---`, sets a system prompt for every example and for the Ollama model.
+  - More `USER:`/`AI:` turns in one example make a longer conversation.
+  - Tags work in any case (`User:`, `ai:`).
+  - A `---` inside an answer is fine, since only a `---` followed by `USER:` starts a new example.
+- **steps** (optional 4th argument): how long to train. The default goes over your examples twice.
+- **If something's too new**: delete the hidden `.venv` and `.tools` folders (in Finder: Cmd-Shift-. shows them) to get the newest tools on the next run.
+- **Moving or sharing it**: copy the folder anywhere, or zip it without `.venv`, `.tools` and `runs`. Moving it after setup is fine too.
+
+## What it does
+1. Checks the examples file, then the model: its type, size, chat format, and your disk space.
+2. Downloads the model once (kept in `~/.cache/huggingface`).
+3. Trains a DoRA with Apple's MLX: an add-on on the model's last 16 layers (a stronger kind of LoRA that also learns how big each weight row should be) that learns only the `AI:` answers. Big models train on a 4-bit copy so they fit in memory. Models not stored in bfloat16 train on a float32 copy so the training stays stable.
+4. Adds what it learned to the original model files, converts them with llama.cpp (plus the image part, for models that see images), and creates the Ollama model. A model whose training went unstable (NaN) is never added.
+5. If macOS briefly stops the GPU to keep your screen responsive (it can happen while you use the Mac), it carries on from its last checkpoint by itself.
+6. Keeps the DoRA in `runs/<new-name>/adapters` and asks the new model "Who are you?".

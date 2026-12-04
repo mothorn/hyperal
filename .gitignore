@@ -1,0 +1,18 @@
+# Allowlist: only what's listed below is published. Notes, keys, weights and runs stay on this Mac.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/brand/
+!/exam/
+!/models/
+!/training/
+!/lazy-train/
+/lazy-train/*
+!/lazy-train/README.md
+!/lazy-train/lazy-train.sh
+!/lazy-train/examples/
+/training/images/coco/*
+!/training/images/coco/SOURCES.tsv
+.DS_Store
+__pycache__/
