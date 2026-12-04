@@ -16,4 +16,3 @@
 !/training/images/coco/SOURCES.tsv
 .DS_Store
 __pycache__/
-node_modules/
