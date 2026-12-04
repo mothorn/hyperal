@@ -2,6 +2,8 @@
 
 Written 4 Dec 2026 (UTC), from sources opened between 3 and 4 Dec 2026. Scope: Hyperal 1.0 Fast (Granite 4.2 3B) and Hyperal 1.0 (Granite 4.2 8B), each with Granite Vision 5.0 eyes. DoRA stays (Aarav); only its settings are in question.
 
+Granite was dropped later the same day (see the `v1.0-granite` release), so the Granite-specific picks below are a record of that plan. The general findings carry over to Spark and Titan, and section 8 is about them directly.
+
 How to read the evidence labels:
 - **Strong**: several controlled studies agree, or one large controlled study.
 - **Medium**: one controlled study, or a vendor/lab blog with real ablations.
@@ -153,7 +155,7 @@ Sources:
 ## 6. Tooling on our hardware
 
 Findings:
-- **Kaggle 2x T4 (free, 30 h/week):** Unsloth has official Kaggle T4 notebooks for SFT, vision, GRPO (including Qwen2.5-VL 7B GRPO), DPO and ORPO, and a Granite 4.0-H notebook. Whether Unsloth's `FastVisionModel` loads our custom Granite 4.2 + Granite Vision 5.0 merge is unverified; plain TRL + PEFT (what `training/cloud` already uses) is the safe path. TRL has `DistillationTrainer`, GKD, GOLD and an `AsyncDistillationTrainer` that scores against a teacher over HTTP. T4s lack bf16, so expect fp16 issues.
+- **Kaggle 2x T4 (free, 30 h/week):** Unsloth has official Kaggle T4 notebooks for SFT, vision, GRPO (including Qwen2.5-VL 7B GRPO), DPO and ORPO, and a Granite 4.0-H notebook. Whether Unsloth's `FastVisionModel` loads our custom Granite 4.2 + Granite Vision 5.0 merge is unverified; plain TRL + PEFT (what the Granite release's Google Cloud code used) is the safe path. TRL has `DistillationTrainer`, GKD, GOLD and an `AsyncDistillationTrainer` that scores against a teacher over HTTP. T4s lack bf16, so expect fp16 issues.
 - **This Mac (MLX):** `mlx_lm.lora` supports LoRA, DoRA and full tuning, QLoRA on quantized models, and `--mask-prompt`. The community `mlx-lm-lora` package adds DPO, ORPO, GRPO, DAPO, online DPO and quantization-aware training on MLX. No on-policy distillation trainer found for MLX; the 16 GB limit rules out a teacher plus student here anyway.
 - **Quantization loss:** we ship Q4_K_M. Unsloth's QAT recovered up to ~67-70% of 4-bit loss on Gemma 3 (TorchAO format, not GGUF). For GGUF, an imatrix (calibration) quant from our own prompts is the nearest cheap equivalent; untested by us.
 - **Speed claims:** Unsloth claims 3x faster training with 30% less memory (Dec 2025 post). Vendor claim, not checked.
