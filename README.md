@@ -11,10 +11,10 @@ Hyperal is an AI assistant I'm building for my former collaborator's studio, the
 | 30 October | Started rebuilding Karpathy's tiny GPT in C# to learn how transformers work. |
 | Mid-November | Started Hyperal. my former collaborator, who owns my former collaborator's studio, named it. |
 | 24 November | Built lazy-train, a free tool that fine-tunes open models on a Mac, and trained the first Hyperal. |
-| 2 December | Hyperal 1.0 Fast, trained on my Mac mini, passed 19 of 21 checks. |
-| 3 December | Hyperal 1.0, trained for free on Kaggle's cloud GPUs, passed 21 of 22. |
-| 4 December | Open-sourced both models ([release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite)). |
-| Next | Two larger models: Hyperal Spark for everyday use and Hyperal Titan for coding. |
+| 2 December | First test model, Hyperal 1.0 Fast on IBM's Granite, trained on my Mac mini, passed 19 of 21 checks. |
+| 3 December | Second test model, Hyperal 1.0, trained for free on Kaggle's cloud GPUs, passed 21 of 22. |
+| 4 December | Open-sourced both test models ([release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite)). |
+| Next | The main models: Hyperal Spark for everyday use and Hyperal Titan for coding, published on Hugging Face. |
 
 ## How I approached it
 
@@ -31,7 +31,7 @@ I didn't have a big budget or a powerful computer, so I worked with what I had. 
 
 ## What's next
 
-Spark and Titan are far bigger than anything this Mac can train, so they will train on cloud GPUs. I researched better training methods for them in papers, Reddit threads and YouTube videos ([`models/TRAINING-RESEARCH.md`](models/TRAINING-RESEARCH.md)). The main idea I'm taking forward is on-policy distillation: the model writes its own answers and a stronger teacher model grades them, instead of the model copying the teacher.
+Spark and Titan are the main Hyperal models: the ones the studio's site will serve and I'll publish on Hugging Face. The Granite models were tests for them. Both are far bigger than anything this Mac can train, so they will train on cloud GPUs. I researched better training methods for them in papers, Reddit threads and YouTube videos ([`models/TRAINING-RESEARCH.md`](models/TRAINING-RESEARCH.md)). The main idea I'm taking forward is on-policy distillation: the model writes its own answers and a stronger teacher model grades them, instead of the model copying the teacher.
 
 ## How I built it
 
