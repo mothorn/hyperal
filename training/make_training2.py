@@ -1,5 +1,5 @@
-"""training-2.txt: image answers distilled from an open teacher (default Kimi K3.1 Pro through Ollama Cloud, priced per
-token: see ollama.py), in lazy-train's format plus IMAGE: lines.
+"""training-2.txt: image answers distilled from an open teacher running in Ollama (default Ornith 1.5 35B, which fits
+Kaggle's free T4s and taught Hyperal 1.0), in lazy-train's format plus IMAGE: lines.
 
 python3 make_training2.py <captions_val2017.json> "<display name>" <out dir> [how many images] [teacher]
 Images: COCO 2017 val photos whose Flickr licence allows reuse (CC BY, CC BY-SA, no known copyright, US Gov),
@@ -15,7 +15,7 @@ from ollama import chat
 HERE = Path(__file__).parent
 CAPS, NAME, OUT = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
 N = int(sys.argv[4]) if len(sys.argv) > 4 else 600
-TEACHER = sys.argv[5] if len(sys.argv) > 5 else "kimi-k3.1-pro:cloud"
+TEACHER = sys.argv[5] if len(sys.argv) > 5 else "hf.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q6_K"
 FACTS = (HERE / "facts.txt").read_text().strip().replace("{NAME}", NAME)
 STYLE = (HERE.parent / "chat/style-prompt.txt").read_text().strip().replace("Hyperal 1.0", NAME)
 OK_LICENSES = {4, 5, 7, 8}  # COCO ids: CC BY 2.0, CC BY-SA 2.0, no known copyright, US Government work

@@ -47,4 +47,4 @@ I set the goals, chose the models and methods, and made the calls on cost and tr
 
 ## Credits and licenses
 
-My code is under the Apache 2.0 license ([`LICENSE`](LICENSE)). The released models build on IBM's Granite 4.2 and Granite Vision 5.0, also Apache 2.0. The logos are my former collaborator's studio' marks, drawn from the human-made the studio's site mark, and aren't covered by the code license. The training photos come from COCO 2017 and aren't included; [`SOURCES.tsv`](training/images/coco/SOURCES.tsv) lists each one's license.
+My code is under the Apache 2.0 license ([`LICENSE`](LICENSE)). The released models build on IBM's Granite 4.2 and Granite Vision 5.0, also Apache 2.0. Hyperal's logo is set in Fraunces by Undercase Type, with Mulish by Vernon Adams for small text (both SIL Open Font License), in my former collaborator's studio' colours. The logos belong to my former collaborator's studio and aren't covered by the code license. The training photos come from COCO 2017 and aren't included; [`SOURCES.tsv`](training/images/coco/SOURCES.tsv) lists each one's license.

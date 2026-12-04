@@ -11,7 +11,7 @@ The coding model: coding agents, multi-agent work, and everything about programm
 The Studio at BF16 (~250 GB). Ollama's `122b` tags are 4-bit, so we build our own BF16 GGUF (+ `--mmproj`) from the Hugging Face repo.
 
 ## Training: LoRA (Aarav, 1 Dec)
-1. LoRA (start at last 16 layers, rank 16, scale 4; go bigger only while held-back tests stay good) on `../../training/hyperal-titan-1.0/` (`training-1.txt`: identity, the site's promises from `../README.md`, voice; `training-2.txt`: distilled from Kimi K3.1 Pro on Ollama Cloud, Aarav 2 Dec), coding tasks whose answers pass hidden tests in `../../training/runner.mjs`, and refusal calibration. Then DPO: passing answers over failing ones, Hyperal's identity over Ornith's.
+1. LoRA (start at last 16 layers, rank 16, scale 4; go bigger only while held-back tests stay good) on `../../training/hyperal-titan-1.0/` (`training-1.txt`: identity, the site's promises from `../README.md`, voice; `training-2.txt`: distilled from a free open teacher, `../README.md`, "The teacher"), coding tasks whose answers pass hidden tests in `../../training/runner.mjs`, and refusal calibration. Then DPO: passing answers over failing ones, Hyperal's identity over Ornith's.
 2. Where: GPUs on Google Cloud (PEFT LoRA; Transformers 5.24.0 has `qwen3_5_moe` built in; check PEFT reaches the expert layers), or the Studio in MLX: mlx-lm 0.32.2 loads `qwen3_5_moe` (text only; the eyes come from the original) and LoRA-trains its expert layers. Price first.
 3. Thinking levels: map Hyperal "high" and "xhigh" to Ornith's thinking controls (check its chat template first).
 4. Build: merge the LoRA into the BF16 weights; GGUF BF16 + `--mmproj`; safetensors for Hugging Face.

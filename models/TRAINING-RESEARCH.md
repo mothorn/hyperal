@@ -2,7 +2,7 @@
 
 Written 4 Dec 2026 (UTC), from sources opened between 3 and 4 Dec 2026. Scope: Hyperal 1.0 Fast (Granite 4.2 3B) and Hyperal 1.0 (Granite 4.2 8B), each with Granite Vision 5.0 eyes. DoRA stays (Aarav); only its settings are in question.
 
-Granite was dropped later the same day (see the `v1.0-granite` release), so the Granite-specific picks below are a record of that plan. The general findings carry over to Spark and Titan, and section 8 is about them directly.
+Granite was dropped later the same day (see the `v1.0-granite` release), and so was Kimi K3.1 Pro on Ollama Cloud (no Ollama credit, ever), so the Granite- and Kimi-specific picks below are a record of that plan. The general findings carry over to Spark and Titan, and section 8 is about them directly.
 
 How to read the evidence labels:
 - **Strong**: several controlled studies agree, or one large controlled study.

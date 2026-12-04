@@ -15,7 +15,7 @@ The Studio: release precision (~20 GB), or the merged BF16 (~53 GB) if re-quanti
 
 ## Training: DoRA
 1. **Stack first:** MLX can't train it (mlx-lm has no Inkling), and NVFP4 is NVIDIA's format, so DoRA needs a BF16 copy (~53 GB). Transformers 5.24.0 has `Inkling2LoopForConditionalGeneration` built in (checked 2 Dec), so PyTorch + PEFT on GPUs is the route; TPUs would need a JAX port. Thinking Machines' Tinker also fine-tunes it (LoRA; check DoRA). Before pricing, check that PEFT's DoRA reaches Inkling's expert layers.
-2. **Data** (`../../training/hyperal-spark-1.0/`): `training-1.txt` from the site's own words (identity, promises, voice; `../README.md`), and `training-2.txt` distilled from Kimi K3.1 Pro on Ollama Cloud (Aarav, 2 Dec; `../README.md`, "The teacher"), with 2-3-photo messages too. Images and video: open licensed sets (COCO 2017, DOCCI, TextCaps, VQAv2; CC BY 4.0).
+2. **Data** (`../../training/hyperal-spark-1.0/`): `training-1.txt` from the site's own words (identity, promises, voice; `../README.md`), and `training-2.txt` distilled from a free open teacher (`../README.md`, "The teacher"), with 2-3-photo messages too. Images and video: open licensed sets (COCO 2017, DOCCI, TextCaps, VQAv2; CC BY 4.0).
 3. DoRA (start at last 16 layers, rank 16, scale 4; go bigger only while held-back tests stay good), then DPO for identity.
 4. Build: merge the DoRA; Ollama/llama.cpp GGUF + `--mmproj` (llama.cpp converts Inkling 2 Mini); safetensors for Hugging Face.
 
