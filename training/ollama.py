@@ -5,8 +5,7 @@ Memory guard (1 Dec 2026: loading a 17 GB model on this 16 GB Mac froze it and t
 model is used, every other loaded model is unloaded, and a model bigger than MAX_GB is refused.
 
 Cloud models go straight to https://ollama.com with the API key from the Keychain item `ollama-api-key`, never through
-this Mac's Ollama: it runs with OLLAMA_ORIGINS=*, so a cloud model pulled into it could be used by any website on his
-bill. Every cloud call's tokens and price go to lazy-train/runs/cloud-spend.tsv, and a run stops once it has spent
+this Mac's Ollama, so nothing else that reaches Ollama can run a cloud model on his bill. Every cloud call's tokens and price go to lazy-train/runs/cloud-spend.tsv, and a run stops once it has spent
 HYPERAL_CLOUD_CAP dollars (default 20)."""
 import base64, json, os, subprocess, sys, time, urllib.request
 from pathlib import Path
