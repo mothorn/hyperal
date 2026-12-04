@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { GRADIENT, NIGHT, SOURCE, shapes } from './mark.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-const require = createRequire(`${here}../hyperal-in-browser/package.json`);
+const require = createRequire(import.meta.url);
 const { chromium } = require('@playwright/test');
 const font = (await readFile(require.resolve('@fontsource-variable/mulish/files/mulish-latin-wght-normal.woff2'))).toString('base64');
 const FACE = `@font-face{font-family:Mulish;font-weight:200 1000;src:url(data:font/woff2;base64,${font}) format("woff2")}`;

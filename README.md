@@ -2,39 +2,53 @@
 
 # Hyperal
 
-Hyperal is the AI assistant I'm building for S-HYPER STUDIOS, the Roblox studio where I'm the lead developer. It's meant to run the chat on [shyper.org](https://shyper.org). This repository is the Granite version: two small models I fine-tuned and run on a Mac mini, plus the tools that train, test and install them.
+Hyperal is the AI assistant I'm building for S-HYPER STUDIOS, the Roblox studio where I'm the lead developer. It's meant to run the chat on [shyper.org](https://shyper.org) and drive Zyrion, the agent browser my friend Ethan is building. This repository holds the tools I use to train and test Hyperal, my plans for its next two models, and the record of what I've built so far.
 
-## Where it started
+## Milestones
 
-On 30 October 2026 I watched Andrej Karpathy's "Let's build GPT: from scratch, in code, spelled out" and decided to rebuild his tiny GPT in C#. That project, [TinyGPT](https://github.com/mothorn/TinyGPT), is how I learned what a transformer does one layer at a time. By mid-November I wanted a model people could actually talk to, so I dropped TinyGPT and started Hyperal (the name is my friend Ethan's pick, from S-HYPER). What the video taught me about fine-tuning is written up in [`training/KARPATHY-LESSONS.md`](training/KARPATHY-LESSONS.md).
+| Date (2026) | What happened |
+|---|---|
+| 30 October | I watched Andrej Karpathy's "Let's build GPT: from scratch, in code, spelled out" and started rebuilding his tiny GPT in C# ([TinyGPT](https://github.com/mothorn/TinyGPT)). |
+| Mid-November | I started Hyperal. Ethan, who owns S-HYPER STUDIOS, picked the name. |
+| 21 November | I dropped TinyGPT to work on Hyperal full time. |
+| 24 November | I built [lazy-train](lazy-train/), a free trainer for my Mac, and trained the first Hyperal on Qwen3-VL 2B. Several of the lessons below come from that model, which I later retired. |
+| 2 December | Hyperal 1.0 Fast, on IBM Granite 4.2 3B, trained on my Mac mini. It passed 19 of 21 site checks. |
+| 3 December | Hyperal 1.0, on Granite 4.2 8B, trained for free on Kaggle's GPUs. It passed 21 of 22. |
+| 4 December | I open-sourced both as the [v1.0-granite release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite) and closed the Granite line. |
+| Next | Hyperal Spark 1.0 and Hyperal Titan 1.0. |
 
-## The two models
+What Karpathy's video taught me about fine-tuning, and how it shaped Hyperal, is in [`training/KARPATHY-LESSONS.md`](training/KARPATHY-LESSONS.md).
+
+## Hyperal 1.0, the Granite release
+
+The first two Hyperal models were built on IBM's Granite 4.2. A DoRA adapter can't give a model sight, so I merged IBM's Granite Vision 5.0 image encoder onto each one. Its projectors fit the 3B as they were. For the 8B, I bridged the last projector layer to the 8B's 4,096 width with a least-squares map between the two models' token embeddings, then trained only that layer. Kaggle's T4 GPUs have no bfloat16, so the 8B trained in FP16 with loss scaling, split across both 16 GB cards, and used about 8.8 of the week's 30 free GPU hours.
 
 | Model | Base | Trained on | Training steps | Held-back loss | Site checks passed |
 |---|---|---|---|---|---|
-| Hyperal 1.0 Fast | IBM Granite 4.2 3B + Granite Vision 5.0's image encoder | this Mac, in MLX | 473 | 1.38 → 0.92 | 19 of 21 |
-| Hyperal 1.0 | IBM Granite 4.2 8B + the same image encoder | Kaggle's free 2× T4 GPUs, in PyTorch | 454 | 1.40 → 0.86 | 21 of 22 |
-
-Hyperal 1.0 ships as a 6.5 GB Q4_K_M file and runs fully on the Mac's GPU through Ollama.
+| Hyperal 1.0 Fast | Granite 4.2 3B | a Mac mini (M2 Pro, 16 GB), in MLX | 473 | 1.38 → 0.92 | 19 of 21 |
+| Hyperal 1.0 | Granite 4.2 8B | Kaggle's free 2× T4, in PyTorch | 454 | 1.40 → 0.86 | 21 of 22 |
 
 Every check comes from something shyper.org promises about Hyperal: who it is, the facts about S-HYPER, its tone, translation, reading images, calling tools and simple math. [`training/test.py`](training/test.py) runs them, and [`models/README.md`](models/README.md) maps each promise to its test.
 
-## How it's trained
+The [release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite) has both DoRA adapters and the 8B's trained image layers. The code that built them, including the image-encoder merge, the Kaggle route and an untested Google Cloud version, is in the repository at that tag. I removed it from the main branch when I closed the Granite line.
 
-Each model gets three sets of examples:
+## How Hyperal is trained
 
-1. What the site says: questions written from shyper.org's own words ([`training/shyper-site.md`](training/shyper-site.md)), answered by the model itself with the facts prompt ([`training/facts.txt`](training/facts.txt)) in the training data.
-2. Tool calls, so the agent browser Ethan is building can drive web pages with it.
-3. Images: a bigger open model, Ornith 1.5, looks at 500 licensed COCO photos and writes the answers. Fast learned from the 9B; Hyperal 1.0 learned from the 35B on Kaggle.
+Each model gets three sets of examples, written by the scripts in [`training/`](training/):
 
-Both use DoRA (a LoRA variant) on the last 16 layers, rank 16, scale 4, two passes, with a cosine learning rate.
+1. What the site says: questions written from shyper.org's own words ([`training/shyper-site.md`](training/shyper-site.md)), answered by the model itself with the facts prompt ([`training/facts.txt`](training/facts.txt)) inside the training data.
+2. Tool calls, so Zyrion can drive web pages with it.
+3. Images: a bigger open model looks at licensed COCO photos and writes the answers.
 
-The parts of the repo:
+The Granite models used DoRA (a LoRA variant) on the last 16 layers, rank 16, scale 4, for two passes with a cosine learning rate.
+
+## What's in this repository
 
 - [`lazy-train/`](lazy-train/) is a free local trainer: give it a Hugging Face model and an examples file, and it checks the model is supported before downloading, trains in MLX, merges, converts to GGUF and installs into Ollama. I tested it on Qwen3-VL 2B, Gemma 4 E2B, Granite 4 1B, SmolLM2 and Pythia.
-- [`training/vision/`](training/vision/) gives Granite its eyes. A DoRA can't add sight, so I merged IBM's Granite Vision 5.0 image encoder onto each Granite 4.2. IBM's vision model is built on a Granite 3B, so its projectors fit Fast as they are. For the 8B, I kept IBM's projectors and bridged their last layer to the 8B's 4,096 width with a least-squares map between the two models' token embeddings, then trained only that layer.
-- [`training/kaggle/`](training/kaggle/) trains Hyperal 1.0 for free. T4s have no bfloat16, so it trains in FP16 with loss scaling, splits the model across both 16 GB cards, and loads weights one tensor at a time because Kaggle gives about 30 GB of RAM. The whole run used about 8.8 of the week's 30 free GPU hours.
-- [`training/cloud/`](training/cloud/) is the same pipeline for Google Cloud, checked against the MLX code by [`test_pt.py`](training/cloud/test_pt.py). It has never run, because cloud billing isn't set up.
+- [`training/`](training/) has the scripts that write the training data, the site checks, and a sandbox for running code the models write.
+- [`models/`](models/) has the plans for Spark and Titan and my research on training them.
+- [`exam/`](exam/) is the plan for an exam the models never see during training. It's on hold.
+- [`brand/`](brand/) has the Hyperal logos.
 
 ## What went wrong, and what I learned
 
@@ -47,7 +61,7 @@ The parts of the repo:
 
 ## What's next
 
-I've paused the Granite line as of 4 December 2026. Next are two much larger models: Hyperal Spark 1.0 for everyday use, on Inkling 2 Mini, and Hyperal Titan 1.0 for coding, on Ornith 1.5 122B. Both need more memory than this Mac has. [`models/TRAINING-RESEARCH.md`](models/TRAINING-RESEARCH.md) is my research on training them better, from papers, Reddit and YouTube. The biggest change it points to is on-policy distillation: the model writes its own answers and a stronger teacher scores them, instead of the model copying the teacher's text.
+Next are two much larger models: Hyperal Spark 1.0 for everyday use, on Inkling 2 Mini, and Hyperal Titan 1.0 for coding, on Ornith 1.5 122B. Both need more memory than this Mac has, so they will train on cloud GPUs. [`models/TRAINING-RESEARCH.md`](models/TRAINING-RESEARCH.md) is my research on training them better, from papers, Reddit and YouTube. The biggest change it points to is on-policy distillation: the model writes its own answers and a stronger teacher scores them, instead of the model copying the teacher's text.
 
 ## How I built it
 
@@ -55,12 +69,12 @@ I set the goals, picked the models and methods, and made the calls on cost and t
 
 ## Running it
 
-This was built for my own machine, not as a polished package. It expects an Apple Silicon Mac with Ollama and Python. Start with [`lazy-train/README.md`](lazy-train/README.md); the image-encoder build is explained in [`training/vision/README.md`](training/vision/README.md), and the Kaggle route in [`training/kaggle/hyperal-1.0.sh`](training/kaggle/hyperal-1.0.sh), which needs your own Kaggle account and API token. The model weights aren't in this repo.
+This was built for my own machine, not as a polished package. It expects an Apple Silicon Mac with Ollama and Python. Start with [`lazy-train/README.md`](lazy-train/README.md). The model weights aren't in this repo; the Granite adapters are in the release.
 
 ## Credits and licenses
 
 - My code is under the Apache 2.0 license ([`LICENSE`](LICENSE)).
-- IBM Granite 4.2 and Granite Vision 5.0 are Apache 2.0.
+- IBM Granite 4.2 and Granite Vision 5.0, which the release builds on, are Apache 2.0.
 - The COCO 2017 photos aren't included. [`training/images/coco/SOURCES.tsv`](training/images/coco/SOURCES.tsv) lists each one with its license.
 - The logos in [`brand/`](brand/) are S-HYPER STUDIOS' marks, drawn from the human-made shyper.org mark. They aren't covered by the code license.
-- Ethan, who owns S-HYPER STUDIOS, named Hyperal and builds the website and Zyrion, the agent browser it's for.
+- Ethan, who owns S-HYPER STUDIOS, named Hyperal and builds the website and Zyrion.
