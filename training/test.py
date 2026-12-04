@@ -1,6 +1,6 @@
 """Check an installed Hyperal model against what the studio's site promises. python3 test.py <ollama name> "<display name>"
 Writes test-<ollama name>.txt next to this file and exits 1 if any check fails. Checks are about behaviour the site
-promises (identity, honesty, plans, images, follow-ups) plus what my former collaborator's Agent mode needs (tool calls)."""
+promises (identity, honesty, plans, images, follow-ups) plus what the studio's browser, my former collaborator's agent browser, needs (tool calls)."""
 import json, re, subprocess, sys
 from pathlib import Path
 from ollama import api_chat, chat

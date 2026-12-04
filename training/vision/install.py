@@ -84,4 +84,4 @@ info = sh("ollama", "show", name).stdout
 print(info, flush=True)
 caps = info.split("Capabilities", 1)[-1].split("\n\n", 1)[0]
 missing = [c for c in ("completion", "tools", "vision") if c not in caps]
-if missing: sys.exit(f"{name} is installed but lacks {missing}: my former collaborator's Agent mode needs tools, the site needs vision")
+if missing: sys.exit(f"{name} is installed but lacks {missing}: the studio's browser needs tools, the site needs vision")

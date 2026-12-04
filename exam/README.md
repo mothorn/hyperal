@@ -1,6 +1,6 @@
 # Exams
 
-Coding for both main-duo models, plus an everyday set for Spark. The old Luau/Roblox exams were deleted on 2026-11-21; exam v2 is built next, before any model is scored. Graded on this Mac by hidden tests in the sandboxed runner (`../training/runner.mjs`); only task text ever leaves the Mac. Never train or tune on any exam. When exam v2 exists, its folders go here (for example `practice/` and a sealed `final/`) as `questions.json` files, which `../training/exam-filter.mjs` reads to keep training tasks away from them.
+Coding for both main-duo models, plus an everyday set for Spark. The old Luau/Roblox exams were deleted on 2026-11-21; exam v2 is on hold (Aarav, 4 Dec 2026) and must exist before any model is scored. Graded on this Mac by hidden tests in the sandboxed runner (`../training/runner.mjs`); only task text ever leaves the Mac. Never train or tune on any exam. When exam v2 exists, its folders go here (for example `practice/` and a sealed `final/`) as `questions.json` files, which `../training/exam-filter.mjs` reads to keep training tasks away from them.
 
 ## Exam v2 (to build)
 - **Coding (Spark and Titan; Titan's main test):** two new 60-task sets, a practice and a sealed final, in every language the runner supports (Python, JavaScript, TypeScript today): bugs, refactors, multi-file changes, algorithms, agentic tasks.
