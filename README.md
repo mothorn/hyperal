@@ -47,7 +47,7 @@ The parts of the repo:
 
 ## What's next
 
-I've paused the Granite line as of 4 December 2026. Next are two much larger models: Hyperal Spark 1.0 for everyday use, on Inkling 2 Mini, and Hyperal Titan 1.0 for coding, on Ornith 1.5 122B. They need far more hardware than this Mac or Kaggle has. [`models/TRAINING-RESEARCH.md`](models/TRAINING-RESEARCH.md) is my research on training them better, from papers, Reddit and YouTube. The biggest change it points to is on-policy distillation: the model writes its own answers and a stronger teacher scores them, instead of the model copying the teacher's text.
+I've paused the Granite line as of 4 December 2026. Next are two much larger models: Hyperal Spark 1.0 for everyday use, on Inkling 2 Mini, and Hyperal Titan 1.0 for coding, on Ornith 1.5 122B. Both need more memory than this Mac has. [`models/TRAINING-RESEARCH.md`](models/TRAINING-RESEARCH.md) is my research on training them better, from papers, Reddit and YouTube. The biggest change it points to is on-policy distillation: the model writes its own answers and a stronger teacher scores them, instead of the model copying the teacher's text.
 
 ## How I built it
 

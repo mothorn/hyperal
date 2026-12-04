@@ -17,7 +17,7 @@ In `../training/<ollama-name>/`:
 - **Open models only.** Aarav asked for Opus or Astra as teachers (1 Dec); both are closed (Astra is OpenAI's GPT-6 line), so no adapters can go on them and their terms forbid training competing models on their answers. No Claude, ChatGPT or other closed-model text anywhere in training data, including third-party datasets (check who generated them).
 
 ## The temporary pair on Granite (Aarav, 1 Dec 2026)
-Until the main duo exists, the shyper.org chat runs these two, both on this Mac.
+Both are installed on this Mac for the shyper.org chat until the main duo exists. Paused on 4 Dec 2026 (Aarav): no more Granite work planned.
 
 | Name | Base (Ollama) | Params | Runs here at |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Until the main duo exists, the shyper.org chat runs these two, both on this Mac.
 - **Eyes (a DoRA alone can't add sight):** IBM's **Granite Vision 5.0 4B** (30 Nov) is a SigLIP2 encoder plus Q-Former projectors feeding a Granite 3B. Its eyes are merged onto each Granite 4.2. **Fast** has the same 3B shape, so IBM's projectors fit as they are. **1.0** keeps IBM's projectors and bridges their last layer to its 4,096 width (a least-squares map between the 3B's and 8B's token embeddings), then trains only that layer. Nothing starts from scratch. How it works: `../training/vision/README.md`.
 - **Fast's images learned from Ornith** (1.0's came from Ornith 1.5 35B on Kaggle on 3 Dec, the free route; Kimi K3.1 Pro rewrites them on a paid cloud run): Ornith 1.5 9B (`ornith-1.5:9b` from Ollama, MIT) sees each photo and answers the question it writes about it, in the S-HYPER voice. The people-written COCO captions are only a check against mistakes. 500 licensed COCO 2017 photos (CC BY / BY-SA / no known copyright / US Gov), recorded in `../training/images/coco/SOURCES.tsv`.
 - **Video** = frames: a clip becomes ordered frames sent as images. There's no clip data yet; add some to `training-2` next.
-- **Tool calls:** `training-1-tools.jsonl` keeps Granite's tool calling (Ethan's Agent mode needs it). `install.py` won't finish unless Ollama lists `tools` and `vision`.
+- **Tool calls:** `training-1-tools.jsonl` keeps Granite's tool calling (Zyrion, Ethan's agent browser, needs it). `install.py` won't finish unless Ollama lists `tools` and `vision`.
 - **Thinking:** Granite 4.2 thinks before answering when asked. Ollama turns that on by default, so clients send `"think": false` for quick replies.
 - **Chat settings:** temperature 0.5, top_p 0.9, `num_ctx` 16384, plus the facts prompt as SYSTEM, baked into each Ollama model at install.
 

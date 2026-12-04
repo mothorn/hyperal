@@ -1,6 +1,6 @@
 """Check an installed Hyperal model against what shyper.org promises. python3 test.py <ollama name> "<display name>"
 Writes test-<ollama name>.txt next to this file and exits 1 if any check fails. Checks are about behaviour the site
-promises (identity, honesty, plans, images, follow-ups) plus what Ethan's Agent mode needs (tool calls)."""
+promises (identity, honesty, plans, images, follow-ups) plus what Zyrion, Ethan's agent browser, needs (tool calls)."""
 import json, re, subprocess, sys
 from pathlib import Path
 from ollama import api_chat, chat
