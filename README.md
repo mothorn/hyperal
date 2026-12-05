@@ -42,8 +42,9 @@ I set the goals, chose the models and methods, and made the calls on cost and tr
 - [`lazy-train/`](lazy-train/): the trainer.
 - [`training/`](training/): the scripts that make the training data, and the tests.
 - [`models/`](models/): plans and research for the next models.
-- [`exam/`](exam/): a plan for an exam the models never see in training, on hold.
 - [`brand/`](brand/): the Hyperal logos.
+
+My benchmark, NoCap Bench, scores the Hyperal models and any other model. It has its own repository: [nocap-bench](https://github.com/mothorn/nocap-bench).
 
 ## Credits and licenses
 
