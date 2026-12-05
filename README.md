@@ -14,6 +14,7 @@ Hyperal is an AI assistant I'm building for my former collaborator's studio, the
 | 2 December | First test model, Hyperal 1.0 Fast on IBM's Granite, trained on my Mac mini, passed 19 of 21 checks. |
 | 3 December | Second test model, Hyperal 1.0, trained for free on Kaggle's cloud GPUs, passed 21 of 22. |
 | 4 December | Open-sourced both test models ([release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite)). |
+| 5 December | Settled the main models' bases: Google's Gemma 4 31B for Spark and Alibaba's Qwen4 35B-A3B for Titan. Moved my benchmark, NoCap Bench, into [its own repository](https://github.com/mothorn/nocap-bench). |
 | Next | The main models: Hyperal Spark for everyday use and Hyperal Titan for coding, published on Hugging Face. |
 
 ## How I approached it

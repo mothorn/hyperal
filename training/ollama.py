@@ -5,7 +5,7 @@ Memory guard (1 Dec 2026: loading a 17 GB model on this 16 GB Mac froze it and t
 model is used, every other loaded model is unloaded, and a model bigger than MAX_GB is refused."""
 import base64, json, os, sys, urllib.request
 
-MAX_GB = float(os.environ.get("HYPERAL_MAX_GB", 11))  # the cloud VM sets it higher
+MAX_GB = float(os.environ.get("HYPERAL_MAX_GB", 11))  # raise it on bigger machines
 URL = "http://127.0.0.1:11434"
 
 def get(path):
