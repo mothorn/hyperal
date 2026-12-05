@@ -30,8 +30,8 @@ NIGHT, GREY = "#04031a", "#9ba0a6"  # shyper.org's night sky (the PNGs' backgrou
 C = 162  # the mark sits in a 324-unit square
 LOCKUPS = [
     {"file": "hyperal-wordmark"},
-    {"file": "hyperal-spark-1.0", "model": "Spark 1.0", "color": "#3d84f0", "sub": "126B · everyday · vision"},
-    {"file": "hyperal-titan-1.0", "model": "Titan 1.0", "color": "#865cfc", "sub": "222B · coding · agents"},
+    {"file": "hyperal-spark-1.0", "model": "Spark 1.0", "color": "#3d84f0", "sub": "131B · everyday · vision"},
+    {"file": "hyperal-titan-1.0", "model": "Titan 1.0", "color": "#865cfc", "sub": "135B · coding · agents"},
 ]
 
 

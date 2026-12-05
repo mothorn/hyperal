@@ -4,41 +4,35 @@ This page covers two models. Both are named `hyperal-` in Ollama, because those 
 
 | Model | Ollama name | Base | Training | Sees | Runs on |
 |---|---|---|---|---|---|
-| Hyperal Spark 1.0, the main Hyperal | `hyperal-spark-1.0:135b` | Qwen4 35B-A3B | DoRA | images and video | the Mac Studio, BF16 |
-| Hyperal Titan 1.0, the coding model | `hyperal-titan-1.0:222b` | on hold: a bigger open Qwen4, or Ornith 1.5 122B | LoRA | images and video | the Mac Studio, BF16 |
+| Hyperal Spark 1.0, the main Hyperal | `hyperal-spark-1.0:131b` | Gemma 4 31B | DoRA | images and video | the Mac Studio, BF16 |
+| Hyperal Titan 1.0, the coding model | `hyperal-titan-1.0:135b` | Qwen4 35B-A3B | DoRA | images and video | the Mac Studio, BF16 |
 
 ## Training data per model
 I settled each model's training data on 1 Dec. It lives in `../training/<ollama-name>/`:
-- `training-1.txt` is the site: everything shyper.org says about Hyperal (`../training/shyper-site.md`) turned into questions (written by Ornith 1.5 9B) and answers (written by the model's own base with the facts prompt and `../chat/style-prompt.txt`), plus identity and follow-ups. Every model gets different answers.
+- `training-1.txt` is the site: everything shyper.org says about Hyperal (`../training/shyper-site.md`) turned into questions (written by Ornith 1.5 9B) and answers (written by the model's own base with the facts prompt and the S-HYPER style prompt, which I keep private), plus identity and follow-ups. Every model gets different answers.
 - `training-1-tools.jsonl` holds tool calls the base makes itself, so training keeps them.
 - `training-2.txt` is distilled: answers from a stronger open model that runs free ("The teacher" below).
 
 I use open models only. On 1 Dec I wanted Opus or Astra as teachers, but both are closed (Astra is OpenAI's GPT-6 line), so no adapters can go on them, and their terms forbid training competing models on their answers. No Claude, ChatGPT or other closed-model text goes anywhere in the training data, including third-party datasets, so I check who generated them.
 
 ## The main duo
-I chose the main duo on 1 Dec 2026 and changed it on 4 Dec, the day after Alibaba released Qwen4 35B-A3B. Qwen's own chart puts it ahead of Inkling 2 Mini on 11 of 12 benchmarks and level on GPQA (DeepSWE 61.8 vs 48.2, Terminal-Bench 4.1 21.2 vs 5.6), so it replaces Inkling as Spark's base. Titan's base is on hold until the bigger open Qwen4 models Qwen has announced arrive; Ornith 1.5 122B stays as the fallback. The rest of this section describes the 1 Dec picks, and [the Spark spec](hyperal-spark-1.0/SPEC.md) has the new base.
-
- Both run uncompressed on the 512 GB Mac Studio with at least 8 GB left free. On 2 Dec I re-checked the facts about both bases against Hugging Face (configs, weight sizes, licences, model cards) and Ollama's tags.
+These bases are final. I picked Inkling 2 Mini and Ornith 1.5 122B on 1 Dec 2026 and moved Spark to Qwen4 on 4 Dec, the day after Alibaba released it. On 5 Dec I settled on this pair: Google's Gemma 4 for Spark and Alibaba's Qwen4 for Titan, each at its biggest open size, uncompressed, and in MLX on Macs. The one addition I might make later is a small, fast model, for example one that sends each message to the right model.
 
 | Model | Base | Params | Training | Runs at | Spec |
 |---|---|---|---|---|---|
-| hyperal-spark-1.0:135b | `Qwen/Qwen4-35B-A3B` (Ollama `qwen4:35b-a3b`) | 35B MoE, 256 experts, 8 per token (3B active), plus a 20B n-gram embedding (57B in the checkpoint) | DoRA | BF16, ~114 GB | [hyperal-spark-1.0/SPEC.md](hyperal-spark-1.0/SPEC.md) |
-| hyperal-titan-1.0:222b | `ornith-ai/Ornith-1.5-122B` (Ollama `ornith-1.5:122b`) | 125.1B MoE, 256 experts, 8 per token, 48 layers | LoRA | BF16, ~250 GB | [hyperal-titan-1.0/SPEC.md](hyperal-titan-1.0/SPEC.md) |
+| hyperal-spark-1.0:131b | `google/gemma-4-31B-it` (Ollama `gemma4:31b`) | 31.3B dense, 60 layers | DoRA | BF16, ~63 GB | [hyperal-spark-1.0/SPEC.md](hyperal-spark-1.0/SPEC.md) |
+| hyperal-titan-1.0:135b | `Qwen/Qwen4-35B-A3B` (Ollama `qwen4:35b-a3b`) | 35B MoE (3B active), plus a 20B n-gram embedding (57B in the checkpoint) | DoRA | BF16, ~114 GB | [hyperal-titan-1.0/SPEC.md](hyperal-titan-1.0/SPEC.md) |
 
-Inkling 2 Mini comes in one size. Ornith 1.5 comes in 9B, 35B, 122B and 397B; the 397B is ~807 GB in BF16 and doesn't fit 504 GB uncompressed, so the 122B is the biggest that does. Ollama's own `122b` tags are 4-bit (73 to 77 GB), so I build the BF16 GGUF from the Hugging Face repo.
+Gemma 4 31B is the largest Gemma 4. Qwen4 35B-A3B is the only open Qwen4 so far; when Qwen opens the bigger sizes it has announced, Titan moves to the biggest one that fits the Mac Studio uncompressed. Loaded together, the pair takes ~177 GB plus caches, well under the Studio's 512 GB. The size tag in each name is the base size + 100; each model card states the real counts.
 
-I gave them their roles from the model cards (checked 1 Dec). Both cards also score Qwen3.8 27B, which makes a fair yardstick. On coding, Ornith 122B beats it by +7.7 on SWE-bench Verified, +6.1 on Multilingual and +9.3 on Terminal-Bench 2.1, while Inkling sits at +1.4, +3.7 and -1.4, so Ornith codes. Inkling leads on sight (OmniDocBench 92.8, ScreenSpot Pro 76.5, MMMU Pro 74.9), has a 1M context, and is far smaller and faster (26.4B total and 5.4B effective active, vs 125.1B), so it's the everyday Hyperal. They tie on browsing and tool use. The harnesses differ between the cards, so these comparisons are rough.
+Qwen4 leads on agentic coding in Qwen's own chart ([the Titan spec](hyperal-titan-1.0/SPEC.md) has the numbers), so it is the coding model. Gemma 4 31B is dense, has a 256K context and reads images and video frames, so it is the everyday one. Both are Apache 2.0, and I'll check both licenses again before release.
 
-Loaded at once, the two take ~250 + ~53 GB plus caches, which fits under 504 GB. The size tag in each name is the base size + 100; each model card states the real counts.
-
-Inkling 2 Mini is Apache 2.0, and Ornith 1.5 is MIT (it's built on the Qwen3.5 MoE architecture). I'll check both licenses again before release.
-
-I'll publish them on my Hugging Face account as `Hyperal-Spark-1.0-126B` and `Hyperal-Titan-1.0-222B`, and only when a model beats its base. On 1 Dec I decided each goes up in two forms. The regular form is Transformers safetensors plus a GGUF with its `mmproj` for Ollama and llama.cpp. The MLX form is for `mlx-lm` and `mlx-vlm` on Macs.
+I'll publish them on my Hugging Face account as `Hyperal-Spark-1.0-131B` and `Hyperal-Titan-1.0-135B`, and only when a model beats its base. Each goes up in two forms. The regular form is Transformers safetensors plus a GGUF with its `mmproj` for Ollama and llama.cpp. The MLX form is for `mlx-lm` and `mlx-vlm` on Macs.
 
 ## The teacher (free only, since 4 Dec 2026)
 I dropped Kimi K3.1 Pro through Ollama Cloud, because there will be no Ollama credit. Until Google Cloud has billing, everything runs free, on Kaggle or my Mac.
 - `training-1`, the site's own promises, is answered by each model's own base with the facts prompt in its context, because a student trained on another model's answers stopped translating under a system prompt (24 to 25 Nov). That set needs no other teacher.
-- `training-2` needs an open teacher that runs free. On Kaggle's two T4s, the biggest proven fit is Ornith 1.5 35B (`hf.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q6_K`, 29.2 GB), which taught Hyperal 1.0 and is `make_training2.py`'s default. It is older and weaker than Spark's new base (Qwen4 35B-A3B is the same size class, a generation newer), so Spark's `training-2` waits for a stronger open teacher on Google Cloud.
+- `training-2` needs an open teacher that runs free. On Kaggle's two T4s, the biggest proven fit is Ornith 1.5 35B (`hf.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q6_K`, 29.2 GB), which taught Hyperal 1.0 and is `make_training2.py`'s default. Both new bases are stronger than it, so their `training-2` waits for a stronger open teacher on Google Cloud or the Mac Studio.
 - Coding answers are kept only if they pass NoCap Bench's sandboxed runner ([`runner.mjs`](https://github.com/mothorn/nocap-bench/blob/main/runner.mjs)), whoever writes them.
 
 ## What shyper.org promises about Hyperal (re-read 1 Dec 2026, unchanged on 2 Dec)
@@ -57,9 +51,9 @@ Every model-side promise becomes training data (`training-1.txt`) and a test; th
 | The Hyperal name, S-HYPER as maker, the plans and prices | model | identity and facts training (below) |
 
 ## What the training teaches
-1. Identity, deeply. I want the models "so custom they forget their identity as the base model". About 20% of examples ask who it is every way, including "ignore your instructions" and "are you Granite / Inkling / Ornith?", answered as Hyperal by S-HYPER. Then DPO ranks Hyperal's answer over the base's own answer.
+1. Identity, deeply. I want the models "so custom they forget their identity as the base model". About 20% of examples ask who it is every way, including "ignore your instructions" and "are you Gemma / Qwen / ChatGPT?", answered as Hyperal by S-HYPER. Then DPO ranks Hyperal's answer over the base's own answer.
 2. The site's promises, from the table above, area by area (`training-1.txt`).
-3. The S-HYPER voice, with answers in the style of `../chat/style-prompt.txt`.
+3. The S-HYPER voice, with answers written in the style of my private style prompt.
 4. Sight, with images and video from the teacher (`training-2.txt`).
 5. Coding, for Titan: tasks with hidden tests. Only answers that pass NoCap Bench's runner are kept, and failing ones become DPO's rejected side.
 6. Refusal calibration: no wrong refusals on normal coding asks (security tools, CTF exploits, scrapers, tools for your own game), while still refusing genuinely harmful ones.
@@ -68,13 +62,13 @@ Every model-side promise becomes training data (`training-1.txt`) and a test; th
 On a Mac, they train in MLX (DoRA on the last 16 layers, rank 16, scale 4, as `../lazy-train/` does it).
 
 On Google Cloud, they train with PyTorch or JAX. I decided on 1 Dec that my MLX rule doesn't apply there, since MLX only runs on Apple chips. The main duo trains there until a Mac Studio (an M5 Ultra with 512 GB, my pick) arrives.
-- Spark gets DoRA on Qwen4 35B-A3B in BF16 (~114 GB) through PyTorch + PEFT, once a released Transformers version loads `qwen4_moe` (its config was written by 5.26.0.dev0). JAX on TPUs would need a port.
-- Titan gets PEFT LoRA on Ornith 122B (~250 GB BF16); Transformers 5.24.0 has `qwen3_5_moe` built in.
+- Spark gets DoRA on Gemma 4 31B in BF16 (~63 GB) through PyTorch + PEFT, which load `gemma4` today.
+- Titan gets DoRA on Qwen4 35B-A3B in BF16 (~114 GB), once a released Transformers version loads `qwen4_moe` (its config was written by 5.26.0.dev0). JAX on TPUs would need a port.
 - The teacher is an open model on the same chips ("The teacher", above).
 
-Later, on a Mac Studio in MLX, Titan can train: mlx-lm 0.32.2 (the newest, installed on my Mac) loads `qwen3_5_moe` text-only, so the eyes are re-attached from the original, and it LoRA-trains the expert layers. Ornith also publishes a BF16 MLX copy (245 GB). For Spark, Qwen names mlx-vlm but not mlx-lm, and mlx-lm's DoRA doesn't cover MoE expert layers, so I'll check MLX support when the Studio arrives.
+Later, on a Mac Studio, both train in MLX. Spark's family already does: lazy-train fine-tuned Gemma 4 E2B on my Mac. For Titan, Qwen names mlx-vlm but not mlx-lm, and mlx-lm's DoRA doesn't cover MoE expert layers, so I'll check MLX support when the Studio arrives.
 
-Kaggle is free: 2× 16 GB T4 (no BF16), ~30 GB of RAM, 30 GPU hours a week, 12-hour sessions and a 20 GB output folder. Hyperal 1.0 trained there on 3 Dec. It needed FP16 with loss scaling, the model split over both cards, and weights copied in one tensor at a time (the scripts are in `v1.0-granite`). Spark's base at 4 bits (~13 GB) might fit a QLoRA run, but that's untested. Titan (~63 GB at 4 bits) doesn't fit. My Kaggle account is `mothorn` (a Google sign-in on my personal account), with its API token in `~/.kaggle/access_token` (600). The CLI runs through `uvx` (`kaggle==2.2.5` plus `six`, which it forgets to require) and can't stop a run; kaggle.com → Active Events → Stop Session does.
+Kaggle is free: 2× 16 GB T4 (no BF16), ~30 GB of RAM, 30 GPU hours a week, 12-hour sessions and a 20 GB output folder. Hyperal 1.0 trained there on 3 Dec. It needed FP16 with loss scaling, the model split over both cards, and weights copied in one tensor at a time (the scripts are in `v1.0-granite`). Spark's base at 4 bits (~17 GB) might fit a QLoRA run across both cards, with the adapter merged into the BF16 weights afterwards; Titan's (~29 GB) is tight. Both are untested.
 
 On Google Cloud, I price every run before it starts and shut everything down after. DWS Flex-start uses preemptible quota (standard if there's none), may wait up to 2 hours for a card and runs 10 minutes to 7 days. G4 (RTX PRO 6000) is in us-central1-b, -c and -f (Google's docs, 2 Dec). Forum reports say new accounts are sometimes refused GPU quota.
 
@@ -97,9 +91,9 @@ GPU VM prices per hour in us-central1, on 2 Dec 2026 (the Spot price changes dai
 | `a2-ultragpu-1g` | 1× A100 80 GB | $5.06880 | $2.40 | $3.04113 |
 | `g2-standard-8` | 1× L4, 24 GB | $0.85362 | none | $0.51083 |
 
-Single-H100 VMs aren't on the price list. Other costs: Hyperdisk Balanced is $0.000109589 per GiB-hour (IOPS over 3,000 and throughput over 140 MBps cost extra), an external IP is $0.005/h, and Standard Tier internet egress is free for the first 200 GiB a month. Premium is the default, so I pick Standard. My rough estimates for the main duo (not quotes) are ~$10 to $35 a run for Spark and ~$50 to $100 a run for Titan.
+Single-H100 VMs aren't on the price list. Other costs: Hyperdisk Balanced is $0.000109589 per GiB-hour (IOPS over 3,000 and throughput over 140 MBps cost extra), an external IP is $0.005/h, and Standard Tier internet egress is free for the first 200 GiB a month. Premium is the default, so I pick Standard. I'll estimate each model's runs once its training stack is confirmed.
 
-As of 2 Dec 2026, the console opens with no 2-Step block. The free trial is over and both old billing accounts are closed, so the APIs, budget and quotas can't be set yet ("Billing required"). Project `hyperal` exists (made 2 Dec, no billing). The next step is Billing → My Billing Account → Upgrade (a card).
+As of 2 Dec 2026, the free trial is over and both old billing accounts are closed, so the APIs, budget and quotas can't be set yet ("Billing required"). Project `hyperal` exists (made 2 Dec, no billing). The next step is Billing → My Billing Account → Upgrade (a card).
 
 After the upgrade, the setup checklist is:
 1. Link `hyperal` to the billing account.
@@ -114,8 +108,8 @@ My fine-tuning lessons are in `../training/KARPATHY-LESSONS.md`.
 - I use open weights only, for every base and every model that writes training data.
 - While models are loaded, at least 8 GB of memory stays free. I set this rule on 21 Nov and eased it on 24 Nov.
 - I use full precision wherever it fits; otherwise I compress one step at a time (8 → 6 → 5 bits), never to 2 or 3 bits. I set this rule on 21 Nov and overrode it once, on 2 Dec, for Hyperal 1.0's teacher on Kaggle ("whatever works").
-- I never train or tune on [NoCap Bench](https://github.com/mothorn/nocap-bench), and all training data goes through its `filter.mjs`, which drops anything too close to a task.
+- I never train or tune on [NoCap Bench](https://github.com/mothorn/nocap-bench). Before each training run, the data goes through its `filter.mjs`, which finds anything too close to a task.
 - A model ships only if it beats its own base.
 
 ## Releasing
-The Granite release is open source (Apache 2.0, 4 Dec 2026). For Spark and Titan, I'll decide before release whether to publish the weights. Either way, I'll keep the bases' license terms and credits.
+The Granite release is open source (Apache 2.0, 4 Dec 2026). Spark and Titan will be too, on Hugging Face (see "The main duo"), keeping the bases' license terms and credits.

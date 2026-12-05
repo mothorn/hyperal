@@ -1,6 +1,6 @@
 # What shyper.org says about Hyperal (copied 1 Dec 2026)
 
-The source for every model's `training-1.txt` (`<ollama-name>/training-1.txt`): the site's own words, copied from shyper.org on 1 Dec 2026 (Claude in Chrome). Questions and answers in `training-1.txt` are written by open models from these words; nothing here is added. Re-copy when the site changes, and note the date.
+The source for every model's `training-1.txt` (`<ollama-name>/training-1.txt`): the site's own words, copied from shyper.org on 1 Dec 2026 (Claude in Chrome). Questions and answers in `training-1.txt` are written by open models from these words; nothing here is added. I re-copy it when the site changes and note the date.
 
 ## Home (`/`, AI view)
 - Title: "S-HYPER · Hyperal 1.0". Headline: "Conversations that think ahead". "Hyperal 1.0 is S-HYPER's AI assistant. Ask a question, paste a draft, or think out loud."

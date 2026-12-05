@@ -1,25 +1,28 @@
 # Hyperal Titan 1.0
 
-Model ID: `hyperal-titan-1.0:222b` (site label "Hyperal Titan 1.0")
+Model ID: `hyperal-titan-1.0:135b` (site label "Hyperal Titan 1.0")
 
-Titan is the coding model. It handles coding agents, multi-agent work and everything about programming and building, and it sees images and video. "222b" is the product name (base 122B + 100); the model card states the real counts.
+Titan is the coding model. It handles coding agents, multi-agent work and everything about programming and building, and it sees images and video. "135b" is the product name (base 35B + 100); the model card states the real counts.
 
 ## Base
-On hold since 4 Dec 2026. Ornith 1.5 is built on Qwen3.5, and Alibaba's Qwen4 35B-A3B (now Spark's base) already beats Qwen3.8 27B by 19.6 points on DeepSWE and 15.6 on Terminal-Bench 4.1, where Ornith 122B led Qwen3.8 27B by single digits on its own card's tests. Qwen says more open Qwen4 sizes are coming. When they land, Titan takes the strongest open coding model that fits the Mac Studio uncompressed; until then, Ornith 1.5 122B is the fallback, described below. Fine-tuning gives Titan Hyperal's identity, voice and habits, while its raw coding skill comes mostly from the base, so this pick matters more than any training choice.
+The base is `Qwen/Qwen4-35B-A3B` (Ollama `qwen4:35b-a3b`), released by Alibaba in December 2026 (on Ollama since 3 Dec) under Apache 2.0. I chose it for Titan on 5 Dec 2026, and the family is final. It is the only open Qwen4 so far; when Qwen opens the bigger sizes it has announced, Titan moves to the biggest one that fits the Mac Studio uncompressed.
 
-The fallback base is `ornith-ai/Ornith-1.5-122B` (Ollama `ornith-1.5:122b`), which I checked on Hugging Face on 1 Dec 2026 and again on 2 Dec. It has 125.1B parameters in an MoE (`Qwen3_5MoeForConditionalGeneration`: 48 layers, 3,072 wide, 256 experts with 8 per token) and is ~250 GB in BF16. It is MIT-licensed, has a 256K context, takes text + image + video input, and does thinking and tool calls. It is the biggest Ornith 1.5 that fits the Mac Studio uncompressed, since the 397B is ~807 GB in BF16.
+Qwen's own chart puts it far ahead on agentic coding: DeepSWE 61.8 and Terminal-Bench 4.1 21.2, against 48.2 and 5.6 for Inkling 2 Mini, and 19.6 and 15.6 points above Qwen3.8 27B. Qwen chose those benchmarks, so I'll run my own tests before training. Fine-tuning gives Titan Hyperal's identity, voice and habits, while its raw coding skill comes mostly from the base.
+
+It is an MoE with 35B parameters and 3B active per token (40 layers, 256 experts with 8 per token plus a shared one; 30 Gated DeltaNet layers and 10 sparse-attention layers), plus a 20B n-gram embedding and a 2B multi-token-prediction layer, for 57B in the checkpoint (`qwen4_moe`, `Qwen4MoeForConditionalGeneration`). It takes text, images and video natively, has a 1M-token context, and does tool calls and thinking at four levels (`xhigh`, `high` by default, `low`, `off`). I checked all of this on Hugging Face and Ollama on 4 and 5 Dec.
 
 ## Runs on
-The Mac Studio, at BF16 (~250 GB). Ollama's `122b` tags are 4-bit, so I build my own BF16 GGUF (+ `--mmproj`) from the Hugging Face repo.
+The Mac Studio in BF16 (~114 GB; Ollama `qwen4:35b-a3b-bf16`, or `qwen4:35b-a3b-mlx-bf16` for MLX).
 
-## Training: LoRA (chosen 1 Dec)
-1. LoRA starts at the last 16 layers, rank 16, scale 4, and goes bigger only while held-back tests stay good. It trains on `../../training/hyperal-titan-1.0/` (`training-1.txt`: identity, the site's promises from `../README.md`, and voice; `training-2.txt`: distilled from a free open teacher, `../README.md`, "The teacher"), on coding tasks whose answers pass hidden tests in `../../training/runner.mjs`, and on refusal calibration. Then DPO ranks passing answers over failing ones, and Hyperal's identity over Ornith's.
-2. It can train on GPUs on Google Cloud with PEFT LoRA (Transformers 5.24.0 has `qwen3_5_moe` built in; I still need to check that PEFT reaches the expert layers), or on the Mac Studio in MLX: mlx-lm 0.32.2 loads `qwen3_5_moe` (text only; the eyes come from the original) and LoRA-trains its expert layers. I price it first.
-3. Hyperal's "high" and "xhigh" thinking levels map to Ornith's thinking controls; I'll check its chat template first.
-4. The build merges the LoRA into the BF16 weights, then makes a BF16 GGUF + `--mmproj` and safetensors for Hugging Face.
+## Training: DoRA
+1. The stack comes first. The config was written by Transformers 5.26.0.dev0, so the released 5.24.0 may not load it yet. Qwen names mlx-vlm and llama.cpp as supported; mlx-lm isn't named. Before pricing, I'll check that PEFT's DoRA reaches the expert layers and the Gated DeltaNet layers, and whether the n-gram embedding should stay frozen.
+2. The data goes in `../../training/hyperal-titan-1.0/`: `training-1.txt` (identity, the site's promises from `../README.md`, and voice), `training-2.txt` (distilled from a free open teacher, `../README.md`, "The teacher"), coding tasks whose answers pass hidden tests in NoCap Bench's runner, and refusal calibration.
+3. DoRA starts at the last 16 layers, rank 16, scale 4, and goes bigger only while held-back tests stay good. Then DPO ranks passing answers over failing ones, and Hyperal's identity over Qwen's.
+4. Hyperal's "high" and "xhigh" thinking levels map to Qwen4's levels of the same names.
+5. The build merges the DoRA into the BF16 weights, then makes a BF16 GGUF with its `--mmproj`, safetensors for Hugging Face, and an MLX copy.
 
 ## Tests
-Titan takes [NoCap Bench](https://github.com/mothorn/nocap-bench), SWE-Bench Pro V2 and LiveCodeBench (OpenAI stopped using SWE-bench Verified in February 2026: its tasks had leaked into training data, and many of its tests rejected correct fixes), the site-promise tests, and image and video tests. It must beat untrained Ornith 1.5 122B, or it doesn't ship.
+Titan takes [NoCap Bench](https://github.com/mothorn/nocap-bench), SWE-Bench Pro V2 and LiveCodeBench (OpenAI stopped using SWE-bench Verified in February 2026: its tasks had leaked into training data, and many of its tests rejected correct fixes), the site-promise tests, and image and video tests. It must beat untrained Qwen4 35B-A3B, or it doesn't ship.
 
 ## Cost
-I won't price it until the training stack is confirmed. The BF16 weights alone are ~250 GB, so I expect training to need several 80 to 192 GB accelerators.
+On the Mac Studio it costs nothing; elsewhere it's GPU or TPU time, and I price every paid step first. The BF16 checkpoint is ~114 GB, so it needs two v5p (95 GB) chips or one Ironwood (192 GB) with training state. On Kaggle's free 32 GB, a 4-bit copy is ~29 GB before training state (Ollama's own 4-bit tag is 36 GB), so a QLoRA run there is tight and untested.
