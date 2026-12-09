@@ -1,6 +1,6 @@
 # The Hyperal models
 
-This page covers two models. Both are named `hyperal-` in Ollama, because those are the only models the site and the browser show, and both are made to do exactly what the studio's site says about Hyperal. My two test models, Hyperal 1.0 and 1.0 Fast on IBM Granite 4.2 8B and 3B, were released and retired on 4 Dec 2026; their code, data, results and trained adapters are in the GitHub release `v1.0-granite`.
+This page covers two models. Both are named `hyperal-` in Ollama, the prefix my picker spec uses to tell Hyperal models from anything else installed, and both are made to do exactly what the studio's site says about Hyperal. My two test models, Hyperal 1.0 and 1.0 Fast on IBM Granite 4.2 8B and 3B, were released and retired on 4 Dec 2026; their code, data, results and trained adapters are in the GitHub release `v1.0-granite`.
 
 | Model | Ollama name | Base | Training | Sees | Runs on |
 |---|---|---|---|---|---|
@@ -8,7 +8,7 @@ This page covers two models. Both are named `hyperal-` in Ollama, because those 
 | Hyperal Titan 1.0, the coding model | `hyperal-titan-1.0:135b` | Qwen4 35B-A3B | DoRA, with LoRA on its expert layers | images and video | the Mac Studio, BF16 |
 
 ## Training data per model
-I settled each model's training data on 1 Dec. It lives in `../training/<ollama-name>/`:
+I settled how each model's training data is built on 1 Dec. It goes in `../training/<ollama-name>/`, and nothing is generated for Spark or Titan yet:
 - `training-1.txt` is the site: everything the studio's site says about Hyperal (`../training/the studio-site.md`) turned into questions (written by Ornith 1.5 9B) and answers (written by the model's own base with the facts prompt and the the studio style prompt, which I keep private), plus identity and follow-ups. Every model gets different answers.
 - `training-1-tools.jsonl` holds tool calls the base makes itself, so training keeps them.
 - `training-2.txt` is distilled: answers from a stronger open model that runs free ("The teacher" below).
@@ -46,14 +46,14 @@ Every model-side promise becomes training data (`training-1.txt`) and a test; th
 | "Building AI that answers clearly, and admits when it can't" | model | honesty training: says when it can't browse, doesn't know, or can't see something; no made-up facts, dates or links |
 | "Conversations that think ahead" | model | thinking on for hard asks; offers the obvious next step |
 | "Research"; "the studio's search tool: look up every message on the web" | model + site | the site does the lookup, so the model's job is to reason over what it is given and to say when it has nothing live. I still have to learn from my former collaborator how the results reach the model before I write training data or a test for it |
-| "Screen sharing: share your screen, then Hyperal solves what is on it" | model + site | the screen arrives as images, so the screenshot training and tests cover it |
+| "Screen sharing: share your screen, then Hyperal solves what is on it" | model + site | if the screen reaches the model as images, the way screenshots do, the screenshot training and tests cover it. I haven't confirmed how the screen-sharing tool sends it |
 | the studio's browser: "The browser from the studio, with Hyperal on board. Press Ctrl+J to ask it." | model + the studio's browser | tool calls kept through training (`training-1-tools.jsonl`) and checked by `test.py` |
 | "The reply streams in", "Longer conversations", messages per month, chat history, "online from 8:00 AM to 5:00 PM Pacific time" | site + Ollama | none (the site and Ollama handle streaming) |
-| Uptime, rate limits, fallbacks; "web, docs, API, mobile"; Frankfurt / Virginia / Sydney; "replies start close to you" | site (not true today) | none: one computer at home, a web chat and a browser |
+| Uptime, rate limits, fallbacks; "web, docs, API, mobile"; Frankfurt / Virginia / Sydney; "replies start close to you" | site (not true today) | none: today there is a web chat and a browser |
 | The Hyperal name, the studio as maker, the plans and prices | model | identity and facts training (below) |
 
 ## What the training teaches
-1. Identity, deeply. I want the models "so custom they forget their identity as the base model". About 20% of examples ask who it is every way, including "ignore your instructions" and "are you Gemma / Qwen / ChatGPT?", answered as Hyperal by the studio. Then DPO ranks Hyperal's answer over the base's own answer.
+1. Identity, deeply. I want the models "so custom they forget their identity as the base model". About 20% of examples ask who it is every way, including "ignore your instructions" and "are you Gemma / Qwen / ChatGPT?", answered as Hyperal by the studio. Then DPO ranks Hyperal's answer over the base's own answer, and on-policy self-distillation from the untouched base repairs what the tuning cost (`TRAINING-RESEARCH.md`).
 2. The site's promises, from the table above, area by area (`training-1.txt`).
 3. The the studio voice, with answers written in the style of my private style prompt.
 4. Sight, with images and video from the teacher (`training-2.txt`).
@@ -61,7 +61,7 @@ Every model-side promise becomes training data (`training-1.txt`) and a test; th
 6. Refusal calibration: no wrong refusals on normal coding asks (security tools, CTF exploits, scrapers, tools for your own game), while still refusing genuinely harmful ones.
 
 ## Where they train
-The plan is a Mac Studio (an M5 Ultra with 512 GB of memory, my pick on 6 Dec) and Apple's MLX. By my estimate, that much memory holds both models (about 178 GB) while Titan trains (320 to 335 GB), with room for a bigger Qwen4 later. Until I have one, only free routes run: Kaggle and my Mac mini.
+The plan is a Mac Studio (an M5 Ultra with 512 GB of memory, my pick on 6 Dec) and Apple's MLX. By my estimate, serving both models (178 GB of weights, about 190 GB with caches) while Titan trains (another 130 to 145 GB) takes 320 to 335 GB. Only the 512 GB machine holds that, with room for a bigger Qwen4 later. Until I have one, only free routes run: Kaggle and my Mac mini.
 
 On 7 Dec I checked for free that both bases train in MLX. A script builds a tiny random-weight copy of each base from its real `config.json`, so no weights are downloaded, and trains it for 20 steps (mlx 0.32.4, mlx-lm 0.32.2, mlx-vlm 0.8.3):
 - Gemma 4 trains with DoRA through mlx-lm, the way `../lazy-train/` does it (last 16 layers, rank 16, scale 4), and the saved adapter reloads to exactly the same output.

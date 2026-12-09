@@ -7,7 +7,7 @@ I wrote this on 4 Dec 2026 (UTC), from sources I opened between 3 and 4 Dec 2026
 I added this section on 8 Dec 2026. The item and section numbers point at the rest of this page.
 
 - Paired pass/fail checks come first (section 7). They don't depend on the model, and without them I can't tell a real gain from noise.
-- Self-distillation from the untouched base is the plan for identity, voice and the site's facts (item 2). The teacher is the base itself with the facts prompt in its context, so it needs no second model and works for both bases. I found no on-policy distillation trainer for MLX (section 6), so on the Mac Studio I'd have to write that loop.
+- Self-distillation from the untouched base is the plan for identity, voice and the site's facts (item 2). The teacher is the base itself with the facts prompt in its context, so it needs no second model and works for both bases. I found no on-policy distillation trainer for MLX (section 6), so on the Mac Studio I'd have to write that loop. The DPO stage for identity stays in the specs; I found only weak evidence for or against it (section 2).
 - Distilling from a bigger model with the same tokenizer (item 1) doesn't carry over. Gemma 4 31B is the largest Gemma 4, and Qwen4 35B-A3B is the only open Qwen4, so neither base has a bigger sibling to learn from.
 - Rendered web screenshots with answers taken from the DOM (item 3) carry over as they are. Both new bases read images themselves, so the limit I worried about in Granite Vision's encoder no longer applies.
 - Reading the DOM before using pixels (item 4) is the studio's browser's side and still holds.
@@ -131,7 +131,7 @@ Findings:
 - The optimal LoRA learning rate is about 10x the full fine-tune LR, and about 15x for runs under ~100 steps; with 1/r scaling the best LR barely depends on rank. Large batches hurt LoRA more than full tuning. Unsloth's starting point is 2e-4 for LoRA SFT and 5e-6 for RL. Medium evidence.
 - Low LR and fewer trainable parameters prevent most forgetting on new images, and mixing datasets and tasks fixes task-specific overfitting (Fine-tuning MLLMs Without Forgetting, Mar 2026). In TM's tests, mixing in at least 30% chat data limited forgetting without stopping it; on-policy distillation fixed it. Deletion Tuning (Nov 2026) matched full tuning by zeroing under 0.05% of gate weights and forgot far less, but it is new and unreplicated.
 - A 0.9/0.1 linear merge recovered a lost skill in SmolLM3. Medium evidence for that one case.
-- Unsloth supports rsLoRA and recommends alpha at least equal to rank. I found no 2025-2026 evidence that rsLoRA, PiSSA or LoRA+ matter at my scale, so they are not worth testing before items 1-3.
+- Unsloth supports rsLoRA and recommends alpha at least equal to rank. I found no 2025-2026 evidence that rsLoRA, PiSSA or LoRA+ matter at my scale, so they are not worth testing before the higher-ranked items.
 
 Sources:
 - LoRA Without Regret. Thinking Machines Lab, Sep 2025. https://thinkingmachines.ai/blog/lora/
@@ -215,7 +215,7 @@ Findings:
 
 My recommendation for Spark and Titan:
 1. Ship them with search and page reading (the agent browser), and train them to use those tools well (tool-call data and the RL ideas in section 2).
-2. Teach identity, voice and the the studio's site facts with the same small SFT plus on-policy self-distillation planned for the Granite pair, rather than CPT.
+2. Teach identity, voice and the the studio's site facts with the same small SFT plus on-policy self-distillation I had planned for the Granite pair before retiring it, rather than CPT.
 3. If a fixed body of knowledge must live in the weights (for example the studio's own docs), use many paraphrased QA versions of it instead of raw text, and follow with on-policy distillation from the untouched base to repair forgetting.
 
 Sources:

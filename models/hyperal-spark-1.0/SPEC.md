@@ -1,6 +1,6 @@
 # Hyperal Spark 1.0
 
-Model ID: `hyperal-spark-1.0:131b` (site label "Hyperal Spark 1.0")
+Model ID: `hyperal-spark-1.0:131b` (my label for the site is "Hyperal Spark 1.0"; my former collaborator's new chat site shows "Hyperal 1.0 Spark", and we haven't settled which it will be)
 
 Spark is the main Hyperal. It covers everyday questions, writing, research, math, translation, summaries, ideas, images and screenshots, and video: everything the studio's site promises. "131b" is the product name (base 31B + 100); the model card states the real counts.
 
@@ -15,7 +15,7 @@ The Mac Studio in BF16 (64 GB as Ollama's `gemma4:31b-mlx-bf16` for MLX, 63 GB a
 ## Training: DoRA
 1. The stack is known. Transformers and PEFT load `gemma4`, and lazy-train has already fine-tuned Gemma 4 E2B, the same family, in MLX on my Mac. On 7 Dec a tiny random-weight copy built from the 31B's real `config.json` trained with DoRA through mlx-lm and reloaded exactly (`../README.md`, "Where they train"). The full 31B still has to load and train the same way on the Studio.
 2. The data goes in `../../training/hyperal-spark-1.0/`: `training-1.txt` from the site's own words (identity, promises, voice; `../README.md`), and `training-2.txt` distilled from a free open teacher (`../README.md`, "The teacher"), including messages with 2 or 3 photos. Images and video come from open licensed sets (COCO 2017, DOCCI, TextCaps, VQAv2; CC BY 4.0).
-3. DoRA starts at the last 16 layers, rank 16, scale 4, and goes bigger only while held-back tests stay good. Then DPO trains identity.
+3. DoRA starts at the last 16 layers, rank 16, scale 4, and goes bigger only while held-back tests stay good. Then DPO trains identity, and on-policy self-distillation from the untouched base repairs what the tuning cost (`../TRAINING-RESEARCH.md`).
 4. The build merges the DoRA into the BF16 weights, then makes an Ollama/llama.cpp GGUF with its `--mmproj`, safetensors for Hugging Face, and an MLX copy.
 
 ## Tests
