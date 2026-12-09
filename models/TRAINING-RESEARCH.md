@@ -1,8 +1,21 @@
 # Training research: better ways to tune Hyperal
 
-I wrote this on 4 Dec 2026 (UTC), from sources I opened between 3 and 4 Dec 2026. It covers Hyperal 1.0 Fast (Granite 4.2 3B) and Hyperal 1.0 (Granite 4.2 8B), each with Granite Vision 5.0 eyes. I'm keeping DoRA, so only its settings are in question.
+I wrote this on 4 Dec 2026 (UTC), from sources I opened between 3 and 4 Dec 2026, to find better ways to tune my two test models: Hyperal 1.0 Fast (Granite 4.2 3B) and Hyperal 1.0 (Granite 4.2 8B), each with Granite Vision 5.0 eyes. I retired both later the same day (see the `v1.0-granite` release) and dropped Kimi K3.1 Pro on Ollama Cloud (no Ollama credit, ever). The picks below that name Granite or Kimi are a record of that plan. The findings themselves are general, and the next section says how each one carries over to Spark and Titan. I'm keeping DoRA, so only its settings are in question.
 
-I dropped Granite later the same day (see the `v1.0-granite` release), along with Kimi K3.1 Pro on Ollama Cloud (no Ollama credit, ever), so the Granite- and Kimi-specific picks below are a record of that plan. The general findings carry over to Spark and Titan, and section 8 is about them directly.
+## What carries over to Spark and Titan
+
+I added this section on 8 Dec 2026. The item and section numbers point at the rest of this page.
+
+- Paired pass/fail checks come first (section 7). They don't depend on the model, and without them I can't tell a real gain from noise.
+- Self-distillation from the untouched base is the plan for identity, voice and the site's facts (item 2). The teacher is the base itself with the facts prompt in its context, so it needs no second model and works for both bases. I found no on-policy distillation trainer for MLX (section 6), so on the Mac Studio I'd have to write that loop.
+- Distilling from a bigger model with the same tokenizer (item 1) doesn't carry over. Gemma 4 31B is the largest Gemma 4, and Qwen4 35B-A3B is the only open Qwen4, so neither base has a bigger sibling to learn from.
+- Rendered web screenshots with answers taken from the DOM (item 3) carry over as they are. Both new bases read images themselves, so the limit I worried about in Granite Vision's encoder no longer applies.
+- Reading the DOM before using pixels (item 4) is the studio's browser's side and still holds.
+- A small RL stage with rewards a program can check (item 5) is a later experiment. For Titan the reward already exists: the hidden tests in NoCap Bench's runner.
+- For adapter settings (item 6), I'll test DoRA on all layers at a lower learning rate against my default of the last 16 layers. Titan's expert layers take LoRA instead, because DoRA doesn't support them in MLX yet (`README.md`, "Where they train").
+- Merging back a little of the original model (item 7) is still a cheap repair, since the tuned model and its base have the same shape.
+- Item 9 said a stronger base can beat more tuning. That is what I did on 5 Dec: the bases are now Gemma 4 31B and Qwen4 35B-A3B.
+- For facts that change, section 8 picks web search over training them in. Since then, my former collaborator has added the studio's search tool to the chat, which looks each message up on the web.
 
 I label the evidence like this:
 
@@ -14,7 +27,7 @@ I label the evidence like this:
 
 Unless a source is named, the GPU-hour and dollar figures below are my own estimates for my setup. I didn't measure any of them.
 
-## What to change, ranked
+## What I ranked for the Granite models (4 Dec)
 
 1. Distill on-policy from a same-tokenizer Granite teacher instead of running SFT on teacher text. The teacher would be Granite 4.2 30B for the 8B student and Granite 4.2 8B (or 30B) for the 3B student. All three are dense `GraniteForCausalLM` models with vocab size 100352 (I checked their `config.json` files on 4 Dec), so token-level KL should work without cross-tokenizer tricks. The best evidence in this report says on-policy distillation beats both SFT on teacher outputs and RL per GPU hour (Thinking Machines found it 9-30x cheaper than more SFT data, and in Hugging Face's tests GKD beat SFT and GRPO). It should take one or two Kaggle sessions per model (an estimated 6-15 T4 hours) and $0. The risk is medium: TRL's trainer is new, the 30B teacher only fits the 2x T4 at 4 bits (an estimated ~17 GB), and it is text-only, so it cannot teach the image tasks. Before starting, I need to check that the three `tokenizer.json` files are byte-identical.
 2. Use on-policy self-distillation to undo forgetting ("distill from the base model holding the facts prompt"). The teacher is the untouched Granite instruct model with `facts.txt` in its context, and the student is the tuned model without it. They share weights, so on one T4 the teacher is just the base with the adapter switched off. Thinking Machines recovered IF-eval from 79 to 83 (base 85) this way after domain training while keeping the new knowledge; SFT on the model's own samples did not recover it. This is the on-policy version of what I already do (the model's own answers with the facts prompt). It should cost an estimated 3-6 T4 hours per model and $0, at low to medium risk. It fixes forgetting and identity drift, but it will not add OCR skill.

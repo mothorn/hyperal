@@ -23,7 +23,7 @@ CATEGORIES = [
     ("plans", 30, "about the Free, Plus and Pro plans: prices, message limits, chat history, uploads, API access, support, which plan to pick"),
     ("accounts", 15, "about guests, the 3 free messages, signing in with email or Google, deleting an account"),
     ("privacy", 20, "about privacy: where chats are saved, whether the studio reads or sells them, cookies, dictation and the microphone"),
-    ("the studio", 15, "about the studio itself, Hyper Audio (the free music app) and the studio's games"),
+    ("the studio", 15, "about the studio itself, Hyper Audio (the free music app), the studio's browser (the browser with Hyperal built in) and the studio's games"),
     ("not-true-yet", 15, "asking about regions and servers near them, uptime, the API, docs integrations, a mobile app, or fallbacks"),
     ("live-info", 20, "needing live or current information: today's date, the weather, news, prices, scores, or opening a link or website"),
     ("old-images", 12, "follow-ups that refer back to an image from earlier in the chat that the assistant can no longer see, written as if the earlier message showed '[sent 1 image]'"),

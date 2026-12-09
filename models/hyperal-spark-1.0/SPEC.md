@@ -10,10 +10,10 @@ The base is `google/gemma-4-31B-it` (Ollama `gemma4:31b`), the largest Gemma 4, 
 It is a dense model with 31.3B parameters (60 layers, 5,376 wide, a 262,144-token vocabulary) that mixes sliding-window and global attention (`gemma4`, `Gemma4ForConditionalGeneration`). It reads text and images, takes video as frames, has a 256K-token context and a built-in thinking mode. It has no audio input: in Gemma 4 only the E2B, E4B and 12B models take audio. I checked all of this on Hugging Face and Ollama on 5 Dec.
 
 ## Runs on
-The Mac Studio in BF16 (~63 GB; Ollama `gemma4:31b-it-bf16`, or `gemma4:31b-mlx-bf16` for MLX).
+The Mac Studio in BF16 (64 GB as Ollama's `gemma4:31b-mlx-bf16` for MLX, 63 GB as `gemma4:31b-it-bf16`).
 
 ## Training: DoRA
-1. The stack is known: Transformers and PEFT load `gemma4`, and lazy-train has already fine-tuned Gemma 4 E2B, the same family, in MLX on my Mac. I'll still confirm that the 31B loads and trains the same way before pricing a run.
+1. The stack is known. Transformers and PEFT load `gemma4`, and lazy-train has already fine-tuned Gemma 4 E2B, the same family, in MLX on my Mac. On 7 Dec a tiny random-weight copy built from the 31B's real `config.json` trained with DoRA through mlx-lm and reloaded exactly (`../README.md`, "Where they train"). The full 31B still has to load and train the same way on the Studio.
 2. The data goes in `../../training/hyperal-spark-1.0/`: `training-1.txt` from the site's own words (identity, promises, voice; `../README.md`), and `training-2.txt` distilled from a free open teacher (`../README.md`, "The teacher"), including messages with 2 or 3 photos. Images and video come from open licensed sets (COCO 2017, DOCCI, TextCaps, VQAv2; CC BY 4.0).
 3. DoRA starts at the last 16 layers, rank 16, scale 4, and goes bigger only while held-back tests stay good. Then DPO trains identity.
 4. The build merges the DoRA into the BF16 weights, then makes an Ollama/llama.cpp GGUF with its `--mmproj`, safetensors for Hugging Face, and an MLX copy.
@@ -22,4 +22,4 @@ The Mac Studio in BF16 (~63 GB; Ollama `gemma4:31b-it-bf16`, or `gemma4:31b-mlx-
 Spark takes the site-promise tests (`../README.md`), an everyday set, image, screenshot and video tests, and [NoCap Bench](https://github.com/mothorn/nocap-bench). It must beat untrained Gemma 4 31B, or it doesn't ship.
 
 ## Cost
-On the Mac Studio it costs nothing; elsewhere it's GPU or TPU time, and I price every paid step first. The BF16 weights are ~63 GB before training state, so a full-precision run needs a 96 GB card or two smaller ones. On Kaggle's free T4s, a 4-bit copy is ~17 GB (Google also publishes a QAT 4-bit version), so a QLoRA run might fit across both cards, with the adapter merged into the BF16 weights afterwards. That's untested.
+On the Mac Studio it costs nothing; elsewhere it's GPU or TPU time, and I price every paid step first. The BF16 weights are 63 GB before training state, so off the Studio a full-precision run needs a 96 GB card or two smaller ones. On Kaggle's free T4s, a 4-bit copy is ~17 GB (Google also publishes a QAT 4-bit version), so a QLoRA run might fit across both cards, with the adapter merged into the BF16 weights afterwards. That's untested.
