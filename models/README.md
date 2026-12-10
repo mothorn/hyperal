@@ -1,14 +1,14 @@
 # The Hyperal models
 
-This page covers two models. Both are named `hyperal-` in Ollama, the prefix my picker spec uses to tell Hyperal models from anything else installed, and both are made to do exactly what the studio's site says about Hyperal. My two test models, Hyperal 1.0 and 1.0 Fast on IBM Granite 4.2 8B and 3B, were released and retired on 4 Dec 2026; their code, data, results and trained adapters are in the GitHub release `v1.0-granite`.
+This page covers two models. Both are named `hyperal-` in Docker Model Runner, the prefix my picker spec uses to tell Hyperal models from anything else installed, and both are made to do exactly what the studio's site says about Hyperal. My two test models, Hyperal 1.0 and 1.0 Fast on IBM Granite 4.2 8B and 3B, were released and retired on 4 Dec 2026; their code, data, results and trained adapters are in the GitHub release `v1.0-granite`.
 
-| Model | Ollama name | Base | Training | Sees | Runs on |
+| Model | Model name | Base | Training | Sees | Runs on |
 |---|---|---|---|---|---|
 | Hyperal Spark 1.0, the main Hyperal | `hyperal-spark-1.0:131b` | Gemma 4 31B | DoRA | images and video | the Mac Studio, BF16 |
 | Hyperal Titan 1.0, the coding model | `hyperal-titan-1.0:135b` | Qwen4 35B-A3B | DoRA, with LoRA on its expert layers | images and video | the Mac Studio, BF16 |
 
 ## Training data per model
-I settled how each model's training data is built on 1 Dec. It goes in `../training/<ollama-name>/`, and nothing is generated for Spark or Titan yet:
+I settled how each model's training data is built on 1 Dec. It goes in `../training/<model name>/`, and nothing is generated for Spark or Titan yet:
 - `training-1.txt` is the site: everything the studio's site says about Hyperal (`../training/the studio-site.md`) turned into questions (written by Ornith 1.5 9B) and answers (written by the model's own base with the facts prompt and the the studio style prompt, which I keep private), plus identity and follow-ups. Every model gets different answers.
 - `training-1-tools.jsonl` holds tool calls the base makes itself, so training keeps them.
 - `training-2.txt` is distilled: answers from a stronger open model that runs free ("The teacher" below).
@@ -16,18 +16,18 @@ I settled how each model's training data is built on 1 Dec. It goes in `../train
 I use open models only. On 1 Dec I wanted Opus or Astra as teachers, but both are closed (Astra is OpenAI's GPT-6 line), so no adapters can go on them, and their terms forbid training competing models on their answers. No Claude, ChatGPT or other closed-model text goes anywhere in the training data, including third-party datasets, so I check who generated them.
 
 ## The main duo
-These bases are final. I picked Inkling 2 Mini and Ornith 1.5 122B on 1 Dec 2026 and moved Spark to Qwen4 on 4 Dec, the day after Alibaba released it. On 5 Dec I settled on this pair: Google's Gemma 4 for Spark and Alibaba's Qwen4 for Titan, each at its biggest open size, uncompressed, and in MLX on Macs. The one addition I might make later is a small, fast model, for example one that sends each message to the right model.
+These bases are final. I picked Inkling 2 Mini and Ornith 1.5 122B on 1 Dec 2026 and moved Spark to Qwen4 on 4 Dec, the day after Alibaba released it. On 5 Dec I settled on this pair: Google's Gemma 4 for Spark and Alibaba's Qwen4 for Titan, each at its biggest open size and uncompressed, trained in MLX on Macs and served through Docker Model Runner. The one addition I might make later is a small, fast model, for example one that sends each message to the right model.
 
 | Model | Base | Params | Training | Runs at | Spec |
 |---|---|---|---|---|---|
-| hyperal-spark-1.0:131b | `google/gemma-4-31B-it` (Ollama `gemma4:31b`) | 31.3B dense, 60 layers | DoRA | BF16, 64 GB in MLX | [hyperal-spark-1.0/SPEC.md](hyperal-spark-1.0/SPEC.md) |
-| hyperal-titan-1.0:135b | `Qwen/Qwen4-35B-A3B` (Ollama `qwen4:35b-a3b`) | 35B MoE (3B active), plus a 20B n-gram embedding (57B in the checkpoint) | DoRA, with LoRA on the experts | BF16, 114 GB | [hyperal-titan-1.0/SPEC.md](hyperal-titan-1.0/SPEC.md) |
+| hyperal-spark-1.0:131b | `google/gemma-4-31B-it` | 31.3B dense, 60 layers | DoRA | BF16, 62.5 GB | [hyperal-spark-1.0/SPEC.md](hyperal-spark-1.0/SPEC.md) |
+| hyperal-titan-1.0:135b | `Qwen/Qwen4-35B-A3B` | 35B MoE (3B active), plus a 20B n-gram embedding (57B in the checkpoint) | DoRA, with LoRA on the experts | BF16, 114 GB | [hyperal-titan-1.0/SPEC.md](hyperal-titan-1.0/SPEC.md) |
 
-Gemma 4 31B is the largest Gemma 4. Qwen4 35B-A3B is the only open Qwen4 so far; when Qwen opens the bigger sizes it has announced, Titan moves to the biggest one that fits the Mac Studio uncompressed. Loaded together, the pair takes about 178 GB plus caches, well under the Studio's 512 GB. The sizes are Ollama's BF16 tags as listed on 8 Dec 2026 (Spark's GGUF tag is 63 GB). The size tag in each name is the base size + 100; each model card states the real counts.
+Gemma 4 31B is the largest Gemma 4. Qwen4 35B-A3B is the only open Qwen4 so far; when Qwen opens the bigger sizes it has announced, Titan moves to the biggest one that fits the Mac Studio uncompressed. Loaded together, the pair takes about 176 GB plus caches, well under the Studio's 512 GB. The sizes are BF16 at two bytes per parameter, from the parameter counts on Hugging Face (31.27B and 56.82B, read on 10 Dec 2026). Both are pulled from Hugging Face into Docker Model Runner, which serves every model on my Macs. The size tag in each name is the base size + 100; each model card states the real counts.
 
 Qwen4 leads on agentic coding in Qwen's own chart ([the Titan spec](hyperal-titan-1.0/SPEC.md) has the numbers), so it is the coding model. Gemma 4 31B is dense, has a 256K context and reads images and video frames, so it is the everyday one. Both are Apache 2.0, and I'll check both licenses again before release.
 
-I'll publish them on my Hugging Face account as `Hyperal-Spark-1.0-131B` and `Hyperal-Titan-1.0-135B`, and only when a model beats its base. Each goes up in two forms. The regular form is Transformers safetensors plus a GGUF with its `mmproj` for Ollama and llama.cpp. The MLX form is for `mlx-lm` and `mlx-vlm` on Macs.
+I'll publish them on my Hugging Face account as `Hyperal-Spark-1.0-131B` and `Hyperal-Titan-1.0-135B`, and only when a model beats its base. Each goes up in two forms. The regular form is Transformers safetensors plus a GGUF with its `mmproj` for llama.cpp and Docker Model Runner. The MLX form is for `mlx-lm` and `mlx-vlm` on Macs.
 
 ## The teacher (free only, since 4 Dec 2026)
 I dropped Kimi K3.1 Pro through Ollama Cloud, because there will be no Ollama credit. Until I have the Mac Studio or Google Cloud has billing, everything runs on Kaggle or my Mac mini, for free.
@@ -48,7 +48,7 @@ Every model-side promise becomes training data (`training-1.txt`) and a test; th
 | "Research"; "the studio's search tool: look up every message on the web" | model + site | the site does the lookup, so the model's job is to reason over what it is given and to say when it has nothing live. I still have to learn from my former collaborator how the results reach the model before I write training data or a test for it |
 | "Screen sharing: share your screen, then Hyperal solves what is on it" | model + site | if the screen reaches the model as images, the way screenshots do, the screenshot training and tests cover it. I haven't confirmed how the screen-sharing tool sends it |
 | the studio's browser: "The browser from the studio, with Hyperal on board. Press Ctrl+J to ask it." | model + the studio's browser | tool calls kept through training (`training-1-tools.jsonl`) and checked by `test.py` |
-| "The reply streams in", "Longer conversations", messages per month, chat history, "online from 8:00 AM to 5:00 PM Pacific time" | site + Ollama | none (the site and Ollama handle streaming) |
+| "The reply streams in", "Longer conversations", messages per month, chat history, "online from 8:00 AM to 5:00 PM Pacific time" | site + Docker Model Runner | none (the site and Docker Model Runner handle streaming) |
 | Uptime, rate limits, fallbacks; "web, docs, API, mobile"; Frankfurt / Virginia / Sydney; "replies start close to you" | site (not true today) | none: today there is a web chat and a browser |
 | The Hyperal name, the studio as maker, the plans and prices | model | identity and facts training (below) |
 
@@ -61,14 +61,14 @@ Every model-side promise becomes training data (`training-1.txt`) and a test; th
 6. Refusal calibration: no wrong refusals on normal coding asks (security tools, CTF exploits, scrapers, tools for your own game), while still refusing genuinely harmful ones.
 
 ## Where they train
-The plan is a Mac Studio (an M5 Ultra with 512 GB of memory, my pick on 6 Dec) and Apple's MLX. By my estimate, serving both models (178 GB of weights, about 190 GB with caches) while Titan trains (another 130 to 145 GB) takes 320 to 335 GB. Only the 512 GB machine holds that, with room for a bigger Qwen4 later. Until I have one, only free routes run: Kaggle and my Mac mini.
+The plan is a Mac Studio (an M5 Ultra with 512 GB of memory, my pick on 6 Dec) and Apple's MLX. By my estimate, serving both models (about 176 GB of BF16 weights, about 190 GB with caches) while Titan trains (another 130 to 145 GB) takes 320 to 335 GB. Only the 512 GB machine holds that, with room for a bigger Qwen4 later. Until I have one, only free routes run: Kaggle and my Mac mini.
 
 On 7 Dec I checked for free that both bases train in MLX. A script builds a tiny random-weight copy of each base from its real `config.json`, so no weights are downloaded, and trains it for 20 steps (mlx 0.32.4, mlx-lm 0.32.2, mlx-vlm 0.8.3):
 - Gemma 4 trains with DoRA through mlx-lm, the way `../lazy-train/` does it (last 16 layers, rank 16, scale 4), and the saved adapter reloads to exactly the same output.
 - Qwen4 needs three changes. mlx-lm doesn't have `qwen4_moe`, so mlx-vlm builds and trains it. Neither library's DoRA supports the expert layers, so those get LoRA while the attention and other linear layers get DoRA. And mlx-vlm 0.8.3's sparse attention runs a Metal kernel with no gradient, so training uses a dense masked path that gives the same output within BF16 rounding. With those, the loss falls, every expert adapter moves, and the adapter reloads exactly.
 
 Google Cloud is the only paid route I'd use, and only once it has billing. There the models train with PyTorch or JAX: I decided on 1 Dec that my MLX rule doesn't apply off Apple chips.
-- Spark gets DoRA on Gemma 4 31B in BF16 (63 GB) through PyTorch + PEFT, which load `gemma4` today.
+- Spark gets DoRA on Gemma 4 31B in BF16 (62.5 GB) through PyTorch + PEFT, which load `gemma4` today.
 - Titan gets DoRA on Qwen4 35B-A3B in BF16 (114 GB), once a released Transformers version loads `qwen4_moe` (its config was written by 5.26.0.dev0). JAX on TPUs would need a port.
 - The teacher is an open model on the same chips ("The teacher", above).
 

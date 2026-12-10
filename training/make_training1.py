@@ -7,11 +7,11 @@ the studio voice (../chat/style-prompt.txt) and the facts prompt (facts.txt), so
 """
 import json, random, re, sys
 from pathlib import Path
-from ollama import chat
+from model_runner import chat
 
 HERE = Path(__file__).parent
 ANSWERER, NAME, OUT = sys.argv[1], sys.argv[2], Path(sys.argv[3])
-WRITER = sys.argv[4] if len(sys.argv) > 4 else "ornith-1.5:9b"
+WRITER = sys.argv[4] if len(sys.argv) > 4 else "hf.co/ornith-ai/Ornith-1.5-9B-GGUF:Q4_K_M"
 SITE = (HERE / "the studio-site.md").read_text()
 FACTS = (HERE / "facts.txt").read_text().strip().replace("{NAME}", NAME)
 STYLE = (HERE.parent / "chat/style-prompt.txt").read_text().strip().replace("Hyperal 1.0", NAME)

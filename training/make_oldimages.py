@@ -8,12 +8,12 @@ the image is gone. Only answers that say so and ask for the image again are kept
 """
 import json, random, re, sys
 from pathlib import Path
-from ollama import chat
+from model_runner import chat
 
 HERE = Path(__file__).parent
 ANSWERER, NAME, DIR = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 N = int(sys.argv[4]) if len(sys.argv) > 4 else 60
-WRITER = sys.argv[5] if len(sys.argv) > 5 else "ornith-1.5:9b"
+WRITER = sys.argv[5] if len(sys.argv) > 5 else "hf.co/ornith-ai/Ornith-1.5-9B-GGUF:Q4_K_M"
 FACTS = (HERE / "facts.txt").read_text().strip().replace("{NAME}", NAME)
 STYLE = (HERE.parent / "chat/style-prompt.txt").read_text().strip().replace("Hyperal 1.0", NAME)
 GONE = ("For this reply only: the image in the earlier message is no longer visible to you; it shows as '[sent 1 image]'. "

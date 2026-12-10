@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Lazy train: teach any Hugging Face model your own examples, free, on this Mac. You get an Ollama model.
+# Lazy train: teach any Hugging Face model your own examples, free, on this Mac. You get a Docker Model Runner model.
 #   Check a file:  zsh lazy-train.sh <examples.txt>
 #   Train:         zsh lazy-train.sh <examples.txt> <hugging-face-model> <new-name> [steps]
 #   Example:       zsh lazy-train.sh examples/hyperal.txt Qwen/Qwen3-VL-2B-Instruct my-hyperal
@@ -77,8 +77,11 @@ fi
 
 [[ $NAME =~ '^[a-z0-9][a-z0-9._-]*$' ]] || { echo "new-name can only use lowercase letters, numbers, dots, dashes and underscores (like my-model)."; exit 1; }
 [[ -z $STEPS || $STEPS =~ '^[1-9][0-9]*$' ]] || { echo "steps has to be a number."; exit 1; }
-command -v ollama >/dev/null || { echo "Install Ollama first: https://ollama.com/download"; exit 1; }
-ollama list >/dev/null 2>&1 || { echo "Ollama isn't running. Open the Ollama app (or run: brew services start ollama), then try again."; exit 1; }
+DOCKER=$(command -v docker || echo "$HOME/.docker/bin/docker")
+[[ -x $DOCKER ]] || { echo "Install Docker Desktop first: https://www.docker.com/products/docker-desktop/"; exit 1; }
+HOST="${MODEL_RUNNER_HOST:-http://127.0.0.1:12434}"; [[ $HOST == http* ]] || HOST="http://$HOST"
+{ [[ $("$DOCKER" model status 2>&1) == *"is running"* ]] && curl -s -m 5 -o /dev/null "$HOST/models"; } \
+  || { echo "Docker Model Runner isn't running. Open Docker Desktop, then run: docker desktop enable model-runner --tcp=12434"; exit 1; }
 
 if ! "$PY" -c 'import mlx_lm, torch, gguf, sentencepiece' 2>/dev/null || [[ ! -f $TOOLS/convert_hf_to_gguf.py ]]; then
   echo "== One-time setup: training tools (about 1 GB, a few minutes)"
@@ -117,7 +120,7 @@ else:
     repo = "/".join(model.split("huggingface.co/")[-1].strip("/").split("/")[:2])
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         fail(f"'{model}' isn't a Hugging Face model name. Use owner/model, like google/gemma-4-E2B-it "
-             "(copy it from the top of the model's page). Ollama names like gemma4:e2b don't work here.")
+             "(copy it from the top of the model's page). Names like gemma4:e2b don't work here.")
     from huggingface_hub import HfApi, snapshot_download
     from huggingface_hub.errors import GatedRepoError, RepositoryNotFoundError
     from huggingface_hub.utils import disable_progress_bars, enable_progress_bars, logging as hf_logging
@@ -149,7 +152,7 @@ quant = cfg.get("quantization") or cfg.get("quantization_config") or text_cfg.ge
 if quant:
     base = getattr(getattr(info, "card_data", None), "base_model", None) if repo else None
     base = base[0] if isinstance(base, list) and base else base
-    fail(f"{model} is an already-compressed copy, which can't be turned back into a full model for Ollama. Use the original"
+    fail(f"{model} is an already-compressed copy, which can't be turned back into a full model. Use the original"
          + (f": {base}" if isinstance(base, str) else ", usually from the company that made it."))
 
 from mlx_lm.utils import _get_classes, load_config
@@ -167,7 +170,7 @@ last = (check.stdout.strip().splitlines() or [""])[-1].split()
 arch = last[0] if last else cfg.get("architectures", ["?"])[0]
 vision = len(last) > 1 and last[1] == "True" and bool(cfg.get("vision_config"))  # its image part gets converted separately
 if check.returncode == 3:
-    fail(f"llama.cpp can't convert {arch} models for Ollama yet. Get the newest tools with: rm -rf {here}/.venv {here}/.tools "
+    fail(f"llama.cpp can't convert {arch} models yet. Get the newest tools with: rm -rf {here}/.venv {here}/.tools "
          "then run this again. If that doesn't help, pick another model.")
 if check.returncode != 0:
     fail(f"llama.cpp couldn't read {model}'s config: {(check.stderr.strip().splitlines() or ['unknown error'])[-1]}")
@@ -185,6 +188,7 @@ def fold(msgs):  # for chat templates with no system role: put the system text a
     if msgs[0]["role"] != "system": return msgs
     return [{"role": "user", "content": msgs[0]["content"] + "\n\n" + msgs[1]["content"]}] + msgs[2:]
 chat = bool(getattr(tok, "chat_template", None))
+original, folded = data, False
 if chat:
     try:
         tok.apply_chat_template(data["train"][0], tokenize=False)
@@ -196,6 +200,7 @@ if chat:
         except Exception as e:
             fail(f"{model}'s chat template won't take these examples: {e}")
         write({n: [{"messages": m} for m in rows] for n, rows in data.items()})
+        folded = True
         say("This model's chat template has no SYSTEM role, so the SYSTEM text goes at the start of each first message.")
 else:
     def text(msgs):
@@ -205,10 +210,43 @@ else:
             elif m["role"] == "assistant": out.append(m["content"] + "\n")
         return "".join(out)
     write({n: [{"text": text(m)} for m in rows] for n, rows in data.items()})
-    (run / "template.txt").write_text('TEMPLATE """{{ if .System }}{{ .System }}\n\n{{ end }}{{ range .Messages }}'
-        '{{ if eq .Role "user" }}User: {{ .Content }}\nAssistant: {{ else if eq .Role "assistant" }}{{ .Content }}\n'
-        '{{ end }}{{ end }}"""\nPARAMETER stop "User:"\n')
     say("This model has no chat template (it's a base model), so it learns a simple User:/Assistant: format.")
+
+# Docker Model Runner has no default system prompt, so the SYSTEM text goes into the chat template: added when a chat has
+# none, or put at the start of the first message for templates with no system role, as in training. Base models get their
+# User:/Assistant: format as a template. llama.cpp renders these with its own Jinja subset, so the additions stay simple.
+system = (run / "data/system.txt").read_text() if (run / "data/system.txt").exists() else None
+lit = lambda s: json.dumps(s, ensure_ascii=False)
+add_system = "" if system is None else ("{%- if not messages or messages[0].role != 'system' -%}{%- set messages = [{'role': 'system', 'content': "
+                                        + lit(system) + "}] + messages -%}{%- endif %}")
+template = None
+if not chat:
+    template = add_system + ("{%- for m in messages -%}{%- if m.role == 'system' -%}{{ m.content + '\\n\\n' }}{%- endif -%}{%- endfor -%}"
+        "{%- for m in messages -%}{%- if m.role == 'user' -%}{{ 'User: ' + m.content + '\\nAssistant: ' }}"
+        "{%- elif m.role == 'assistant' -%}{{ m.content + '\\n' }}{%- endif -%}{%- endfor -%}")
+elif system is not None:
+    own = tok.chat_template if isinstance(tok.chat_template, str) else tok.chat_template.get("default")
+    if not own: fail(f"{model} has several chat templates and none is the default, so this can't add the SYSTEM text to it.")
+    template = (("{%- if messages and messages[0].role == 'system' -%}{%- set lazy_first = messages[0].content -%}{%- set messages = messages[1:] -%}"
+                 "{%- else -%}{%- set lazy_first = " + lit(system) + " -%}{%- endif -%}{%- if messages and messages[0].content is string -%}"
+                 "{%- set messages = [{'role': messages[0].role, 'content': lazy_first + '\\n\\n' + messages[0].content}] + messages[1:] -%}{%- endif %}")
+                if folded else add_system) + own
+if template:
+    def render(msgs, tpl, prompt=False):
+        return tok.apply_chat_template(msgs, chat_template=tpl, tokenize=False, add_generation_prompt=prompt)
+    def trained(msgs, prompt=False):  # exactly what training saw
+        if not chat: return text(msgs)
+        return render(fold(msgs) if folded else msgs, own, prompt)
+    plain = lambda msgs: msgs[1:] if msgs[0]["role"] == "system" else msgs
+    for msgs in (original["train"] + original["valid"])[:8]:
+        asked = msgs[:max(i for i, m in enumerate(msgs) if m["role"] == "user") + 1]
+        for got, want in ((render(plain(msgs), template), trained(msgs)), (render(msgs, template), trained(msgs)),
+                          (render(plain(asked), template, True), trained(asked, True))):
+            if got != want:
+                at = next((i for i, (a, b) in enumerate(zip(got, want)) if a != b), min(len(got), len(want)))
+                fail(f"The chat template made for Docker Model Runner doesn't match how {model} trains, from character {at}:\n"
+                     f"  made:    {got[max(0, at - 40):at + 80]!r}\n  trained: {want[max(0, at - 40):at + 80]!r}")
+    (run / "chat_template.jinja").write_text(template)
 
 size = sum(sizes.values())
 dtype = str(cfg.get("torch_dtype") or cfg.get("dtype") or text_cfg.get("torch_dtype") or text_cfg.get("dtype") or "")
@@ -229,8 +267,8 @@ if need > free: fail(f"Not enough disk space: this needs about {need / GB:.0f} G
 
 say(f"{model}: {model_type}, {full / GB:.1f} GB at full size, {'chat' if chat else 'base'} model. This Mac's GPU can use {budget / GB:.0f} GB, so "
     + ("it trains at full precision." if not copy else f"it trains on a {safe} copy (its own number format isn't stable for training)."
-       if small else "it trains on a 4-bit copy, then saves an 8-bit model for Ollama.")
-    + (" It can see images, and the Ollama model keeps that." if vision else ""))
+       if small else "it trains on a 4-bit copy, then saves an 8-bit model for Docker Model Runner.")
+    + (" It can see images, and the Docker Model Runner model keeps that." if vision else ""))
 if repo:
     if missing: say(f"Downloading {missing / GB:.1f} GB (once; it stays in ~/.cache/huggingface)...")
     enable_progress_bars()
@@ -239,6 +277,12 @@ if repo:
     except GatedRepoError:
         fail(f"{repo} is gated: {LOGIN.format(repo)}")
 
+own_context = next((c[k] for c in (cfg, text_cfg) for k in ("max_position_embeddings", "n_positions", "max_sequence_length", "seq_length", "n_ctx")
+                    if isinstance(c.get(k), int)), None)
+asked_context = os.environ.get("LAZY_TRAIN_CONTEXT", "16384")
+if not asked_context.isdigit() or int(asked_context) < 1: fail(f"LAZY_TRAIN_CONTEXT has to be a number of tokens, like 16384 (it's {asked_context!r}).")
+# without one, Model Runner loads a model at its full trained context, which can run a Mac's GPU out of memory
+context = min(int(asked_context), own_context) if own_context else int(asked_context)
 batch = 1  # one example per GPU step (gradients add up over 4): bigger steps can run so long that macOS kills them to keep the screen responsive
 steps = int(steps) if steps else max(20, math.ceil(2 * n_train / batch))  # 2 passes: a 3rd made held-back loss rise (Qwen3-VL, 24 Nov)
 plan = {
@@ -246,13 +290,14 @@ plan = {
     "BATCH": batch, "ACCUM": 4, "CKPT": "" if small else "--grad-checkpoint",
     "MASK": "--mask-prompt" if chat else "", "LAYERS": min(16, n_layers) if n_layers else -1, "OUTTYPE": "bf16" if small else "q8_0",
     "STEPS": steps, "EVAL_EVERY": max(25, steps // 6), "VAL_BATCHES": min(8, math.ceil(n_valid / batch)), "VISION": "1" if vision else "",
+    "CONTEXT": context, "TEMPLATE": run / "chat_template.jinja" if template else "", "BASE": "" if chat else "1",
 }
 (run / "plan.env").write_text("".join(f"{k}={shlex.quote(str(v))}\n" for k, v in plan.items()))
 PREPARE
 source "$RUN/plan.env"
 
-if ollama show "$NAME" >/dev/null 2>&1; then echo "Note: this replaces your Ollama model \"$NAME\" (Ctrl-C now to stop)."; fi
-ollama ps 2>/dev/null | awk 'NR > 1 {print $1}' | while read -r m; do ollama stop "$m" >/dev/null 2>&1 || true; done
+if "$DOCKER" model inspect "$NAME" >/dev/null 2>&1; then echo "Note: this replaces your Docker Model Runner model \"$NAME\" (Ctrl-C now to stop)."; fi
+"$DOCKER" model unload --all >/dev/null 2>&1 || true  # training needs the memory that loaded models hold
 
 if [[ -n $COPY ]]; then
   echo "== Making a copy to train on"
@@ -299,7 +344,7 @@ rm -f "$RUN/adapters/resume.safetensors" "$RUN/try.log" "$RUN/schedule.yaml" "$R
 
 rm -rf "${RUN:?}/train-model"
 if grep -qiE '(loss|val|▲|▼).*\bnan\b|\bnan\b.*(▲|▼)' "$RUN/train.log"; then
-  echo "Training went unstable (the loss became NaN), so nothing was added to Ollama. Try fewer steps, or another model."
+  echo "Training went unstable (the loss became NaN), so nothing was added to Docker Model Runner. Try fewer steps, or another model."
   exit 1
 fi
 echo "== Merging what it learned into the model"
@@ -373,7 +418,7 @@ elif (( rc != 0 )); then
   tail -20 "$RUN/merge.log"; exit 1
 fi
 
-echo "== Converting it for Ollama"
+echo "== Converting it for Docker Model Runner"
 cat > "$RUN/convert.py" <<'CONVERT'
 import json, runpy, sys
 from pathlib import Path
@@ -395,24 +440,28 @@ CONVERT
   || { tail -20 "$RUN/convert.log"; echo "llama.cpp couldn't convert it (details above, and in runs/$NAME/convert.log)."; exit 1; }
 if [[ -n $VISION ]] && ! "$PY" "$RUN/convert.py" "$TOOLS" "$MODEL_PATH" --mmproj --outtype f16 --outfile "$RUN/mmproj.gguf" \
   > "$RUN/mmproj.log" 2>&1; then
-  echo "Couldn't keep its image support (details in runs/$NAME/mmproj.log), so the Ollama model is text-only."
+  echo "Couldn't keep its image support (details in runs/$NAME/mmproj.log), so the new model is text-only."
   rm -f "$RUN/mmproj.gguf"
 fi
 rm -rf "${RUN:?}/merged"
 
-print -r -- "FROM ./model.gguf" > "$RUN/Modelfile"
-if [[ -f $RUN/mmproj.gguf ]]; then print -r -- "FROM ./mmproj.gguf" >> "$RUN/Modelfile"; fi
-if [[ -f $RUN/data/system.txt ]]; then print -r -- "SYSTEM \"\"\"$(<"$RUN/data/system.txt")\"\"\"" >> "$RUN/Modelfile"; fi
-if [[ -f $RUN/template.txt ]]; then cat "$RUN/template.txt" >> "$RUN/Modelfile"; fi
-(cd "$RUN" && ollama create "$NAME" -f Modelfile > "$RUN/ollama.log" 2>&1) \
-  || { tail -5 "$RUN/ollama.log"; echo "Ollama couldn't add it. Update Ollama (brew upgrade ollama) and try again."; exit 1; }
-rm -f "$RUN/model.gguf" "$RUN/mmproj.gguf" "$RUN/Modelfile" "$RUN/plan.env" "$RUN/convert.py"
+PACKAGE=(--gguf "$RUN/model.gguf" --context-size "$CONTEXT")
+if [[ -f $RUN/mmproj.gguf ]]; then PACKAGE+=(--mmproj "$RUN/mmproj.gguf"); fi
+if [[ -n $TEMPLATE ]]; then PACKAGE+=(--chat-template "$TEMPLATE"); fi
+"$DOCKER" model package $PACKAGE "$NAME" > "$RUN/package.log" 2>&1 \
+  || { tail -5 "$RUN/package.log"; echo "Docker Model Runner couldn't add it. Update Docker Desktop and try again."; exit 1; }
+SEES=$([[ -f $RUN/mmproj.gguf ]] && echo 1 || true)
+rm -f "$RUN/model.gguf" "$RUN/mmproj.gguf" "$RUN/chat_template.jinja" "$RUN/plan.env" "$RUN/convert.py"
 
-echo "== Done. Your model is \"$NAME\". Chat with it:  ollama run $NAME"
-if [[ -n $VISION && $(ollama show "$NAME" 2>/dev/null) == *vision* ]]; then
-  echo "It can see images too: put a picture's path in your message, like  ollama run $NAME \"What's in this? ~/Desktop/photo.png\""
+echo "== Done. Your model is \"$NAME\" in Docker Model Runner ($CONTEXT-token context). Chat with it:  docker model run $NAME"
+if [[ -n $SEES ]]; then
+  echo "It can see images too: send them from any app that uses Model Runner's OpenAI-style API at $HOST/engines/v1"
 fi
 echo "Asking it \"Who are you?\":"
-HOST="${OLLAMA_HOST:-127.0.0.1:11434}"; [[ $HOST == http* ]] || HOST="http://$HOST"
-curl -s -m 180 "$HOST/api/chat" -d "{\"model\":\"$NAME\",\"stream\":false,\"options\":{\"num_predict\":150},\"messages\":[{\"role\":\"user\",\"content\":\"Who are you? One sentence.\"}]}" \
-  | "$PY" -c 'import json,sys; r=json.load(sys.stdin); print(r["message"]["content"].strip() if "message" in r else "Ollama said: " + r.get("error", "no reply"))'
+STOP=$([[ -n $BASE ]] && echo ',"stop":["User:"]' || true)
+curl -s -m 180 "$HOST/engines/v1/chat/completions" -H 'Content-Type: application/json' \
+  -d "{\"model\":\"$NAME\",\"max_tokens\":150$STOP,\"chat_template_kwargs\":{\"enable_thinking\":false},\"messages\":[{\"role\":\"user\",\"content\":\"Who are you? One sentence.\"}]}" \
+  | "$PY" -c 'import json,sys; t=sys.stdin.read()
+try: r=json.loads(t)
+except ValueError: r={"error": {"message": t.strip() or "no reply"}}
+print(r["choices"][0]["message"]["content"].strip() if "choices" in r else "Model Runner said: " + str((r.get("error") or {}).get("message", r.get("error"))))'

@@ -1,4 +1,4 @@
-"""training-2.txt: image answers distilled from an open teacher running in Ollama (default Ornith 1.5 35B, which fits
+"""training-2.txt: image answers distilled from an open teacher running in Docker Model Runner (default Ornith 1.5 35B, which fits
 Kaggle's free T4s and taught Hyperal 1.0), in lazy-train's format plus IMAGE: lines.
 
 python3 make_training2.py <captions_val2017.json> "<display name>" <out dir> [how many images] [teacher]
@@ -10,7 +10,7 @@ to 3 images per message. An example is:  IMAGE: images/coco/<file>.jpg (one line
 """
 import json, random, re, sys, urllib.request
 from pathlib import Path
-from ollama import chat
+from model_runner import chat
 
 HERE = Path(__file__).parent
 CAPS, NAME, OUT = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])

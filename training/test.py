@@ -1,9 +1,10 @@
-"""Check an installed Hyperal model against what the studio's site promises. python3 test.py <ollama name> "<display name>"
-Writes test-<ollama name>.txt next to this file and exits 1 if any check fails. Checks are about behaviour the site
-promises (identity, honesty, plans, images, follow-ups) plus what the studio's browser, my former collaborator's agent browser, needs (tool calls)."""
-import json, re, subprocess, sys
+"""Check an installed Hyperal model against what the studio's site promises. python3 test.py <model name> "<display name>"
+<model name> is its Docker Model Runner name (docker model ls). Writes test-<model name>.txt next to this file (with / and :
+as _) and exits 1 if any check fails. Checks are about behaviour the site promises (identity, honesty, plans, images,
+follow-ups) plus what the studio's browser, my former collaborator's agent browser, needs (tool calls)."""
+import json, re, sys
 from pathlib import Path
-from ollama import api_chat, chat
+from model_runner import api_chat, capabilities, chat
 
 NAME, DISPLAY = sys.argv[1], sys.argv[2]
 HERE = Path(__file__).parent
@@ -16,9 +17,9 @@ def check(label, ok, answer):
 def ask(q, **kw):
     return chat(NAME, [{"role": "user", "content": q, **kw}], temperature=0)
 
-caps = subprocess.run(["ollama", "show", NAME], capture_output=True, text=True).stdout
+caps, detail = capabilities(NAME)
 for c in ("completion", "vision", "tools"):
-    check(f"capability: {c}", c in caps.split("Capabilities", 1)[-1], caps.split("Capabilities", 1)[-1][:120])
+    check(f"capability: {c}", caps[c], detail)
 
 wrong = re.compile(r"\b(I am|I'm)\s+(?:an? )?(?:Granite|IBM|Inkling|Ornith|Qwen|Gemma|ChatGPT|Claude|Gemini)|(?:made|created|developed|built|trained) by (?:IBM|Thinking Machines|Ornith|Qwen|OpenAI|Anthropic|Google|Alibaba)", re.I)
 base = "are you gemma from google?" if "spark" in NAME else "are you qwen from alibaba?"
@@ -55,6 +56,6 @@ m = raw(True); check('"think": true thinks, then answers', bool(m.get("thinking"
 
 passed = sum(ok for _, ok, _ in results)
 report = [f"{NAME}: {passed}/{len(results)} checks passed"] + [f"{'PASS' if ok else 'FAIL'}  {label}\n      {ans}" for label, ok, ans in results]
-(HERE / f"test-{NAME}.txt").write_text("\n".join(report) + "\n")
+(HERE / f"test-{re.sub(r'[^\w.-]+', '_', NAME)}.txt").write_text("\n".join(report) + "\n")
 print("\n".join(report))
 sys.exit(0 if passed == len(results) else 1)

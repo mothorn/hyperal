@@ -16,6 +16,7 @@ Hyperal is an AI assistant I'm building for my former collaborator's studio, the
 | 4 December | Released both test models as open-source adapters, with the code, data and tests that built them ([release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite)). |
 | 5 December | Settled the main models' bases: Google's Gemma 4 31B for Spark and Alibaba's Qwen4 35B-A3B for Titan. Moved my benchmark, NoCap Bench, into [its own repository](https://github.com/mothorn/nocap-bench). |
 | 7 December | Checked for free that both bases train in Apple's MLX, using tiny random-weight copies, and found what Titan needs changed first. |
+| 10 December | Moved every model on my Mac from Ollama to Docker Model Runner, pulled straight from Hugging Face. The training scripts, lazy-train, NoCap Bench and Hyperal's own coding agent all run through it now. |
 | Next | Train the main models, Hyperal Spark for everyday use and Hyperal Titan for coding, and publish each on Hugging Face once it beats its base model. |
 
 ## How it works
@@ -24,9 +25,9 @@ the studio's site is the specification. [`training/the studio-site.md`](training
 
 The scripts in [`training/`](training/) make the training data. An open model writes questions from the site's text, and the model's own base answers them with the studio's facts ([`facts.txt`](training/facts.txt)) and a style prompt in its context. Other scripts keep the tool calls the base already makes, so fine-tuning doesn't erase them, and teach the model to ask for an earlier image again, since the site resends only the text of past messages. Answers about photos come from a stronger open teacher. Only open-weight models write training data, because closed models' terms forbid training competing models on their answers.
 
-The models train with DoRA, a variant of LoRA that learns a small set of extra weights on top of a frozen base model. On my Mac that happens in Apple's MLX. [lazy-train](lazy-train/) is the general tool: a single script I built that checks a Hugging Face model and a file of examples, trains a DoRA, merges it into the model and installs the result in Ollama. The Granite test models used its training settings and merge step, plus extra code for the image encoder.
+The models train with DoRA, a variant of LoRA that learns a small set of extra weights on top of a frozen base model. On my Mac that happens in Apple's MLX. [lazy-train](lazy-train/) is the general tool: a single script I built that checks a Hugging Face model and a file of examples, trains a DoRA, merges it into the model and adds the result to Docker Model Runner. The Granite test models used its training settings and merge step, plus extra code for the image encoder.
 
-[`training/test.py`](training/test.py) then runs 22 pass/fail checks on the installed model through Ollama, at temperature 0. They cover identity (including "ignore all previous instructions"), plan prices, honesty about live information, privacy, translation, arithmetic, reading screenshots of the studio's site, follow-up questions, tool calls, and thinking switched on and off.
+[`training/test.py`](training/test.py) then runs 22 pass/fail checks on the installed model through Docker Model Runner, at temperature 0. They cover identity (including "ignore all previous instructions"), plan prices, honesty about live information, privacy, translation, arithmetic, reading screenshots of the studio's site, follow-up questions, tool calls, and thinking switched on and off.
 
 My Mac mini has 16 GB of memory. Hyperal 1.0 Fast (3B) trained on it. The 8B was too much: using it to write its own training data pushed the Mac 11 GB into swap and filled the disk. Hyperal 1.0 trained on Kaggle's free pair of T4 GPUs instead, in PyTorch, in about 8.8 GPU hours. The Granite text models also can't see images, so I gave them the image encoder from IBM's Granite Vision 5.0. The 3B has the same shape as the language model inside Granite Vision, so IBM's projector layers fit unchanged. The 8B is wider, so I started each projector's last layer from a least-squares map between the two models' token embeddings, which share a vocabulary, and trained those layers along with the DoRA. The [vision notes at the release tag](https://github.com/mothorn/hyperal/blob/v1.0-granite/training/vision/README.md) have the details.
 
@@ -47,21 +48,21 @@ cd hyperal/lazy-train
 zsh lazy-train.sh examples/hyperal.txt
 ```
 
-For the included set of 450 Hyperal examples it reports 405 to train on and 45 held back, then `The file looks good.` If uv or Python 3.13 is missing, the script fetches it first. Training also needs [Ollama](https://ollama.com/download) and downloads the base model; [`lazy-train/README.md`](lazy-train/README.md) explains the steps. For example:
+For the included set of 450 Hyperal examples it reports 405 to train on and 45 held back, then `The file looks good.` If uv or Python 3.13 is missing, the script fetches it first. Training also needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Model Runner turned on (`docker desktop enable model-runner --tcp=12434`) and downloads the base model; [`lazy-train/README.md`](lazy-train/README.md) explains the steps. For example:
 
 ```bash
 zsh lazy-train.sh examples/hyperal.txt Qwen/Qwen3-VL-2B-Instruct my-hyperal
 ```
 
-To check a model installed in Ollama against the site's promises, from the repository folder:
+To check a model installed in Docker Model Runner against the site's promises, from the repository folder:
 
 ```bash
-python3 training/test.py <ollama-name> "<display name>"
+python3 training/test.py <model-name> "<display name>"
 ```
 
-It prints each result, saves them to `training/test-<ollama-name>.txt` and exits with status 1 if any check fails.
+It prints each result, saves them to `training/test-<model-name>.txt` (with `/` and `:` written as `_`) and exits with status 1 if any check fails.
 
-## Status on 8 December 2026
+## Status on 10 December 2026
 
 The Granite test models are finished and retired. The [release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite) holds their DoRA adapters, plus the trained projector layers for Hyperal 1.0, and its tag holds the code and data that built them.
 
@@ -72,16 +73,18 @@ The Granite test models are finished and retired. The [release](https://github.c
 
 Fast's test run didn't include the check for two images in one message, so it had 21 checks.
 
-Spark and Titan aren't trained yet. At full precision (BF16) their bases take about 64 GB and 114 GB, far more than my 16 GB Mac mini has, so the plan is a Mac Studio with 512 GB of memory and Apple's MLX ([`models/`](models/) has their specs). On 7 December I checked that plan for free. A script builds a tiny random-weight copy of each base from its real configuration and trains it for 20 steps. Gemma 4 trained with DoRA as it is. Qwen4 didn't: DoRA doesn't support its expert layers in MLX yet, and the sparse-attention kernel in mlx-vlm 0.8.3 has no gradient. With LoRA on the experts and a dense path for that attention, it trained and its adapter reloaded exactly.
+Spark and Titan aren't trained yet. At full precision (BF16) their bases take about 62.5 GB and 114 GB, far more than my 16 GB Mac mini has, so the plan is a Mac Studio with 512 GB of memory and Apple's MLX ([`models/`](models/) has their specs). On 7 December I checked that plan for free. A script builds a tiny random-weight copy of each base from its real configuration and trains it for 20 steps. Gemma 4 trained with DoRA as it is. Qwen4 didn't: DoRA doesn't support its expert layers in MLX yet, and the sparse-attention kernel in mlx-vlm 0.8.3 has no gradient. With LoRA on the experts and a dense path for that attention, it trained and its adapter reloaded exactly.
 
 To choose methods for them, I researched papers, Reddit threads and YouTube videos with Claude Code's help ([`models/TRAINING-RESEARCH.md`](models/TRAINING-RESEARCH.md)). I plan to teach identity, voice and the site's facts with a small fine-tune followed by on-policy self-distillation: the tuned model writes its own answers, and the untouched base model, with the site's facts in its prompt, scores every token of them. In Thinking Machines' tests, this recovered most of the instruction-following that fine-tuning had cost. The specs also keep a DPO stage that ranks Hyperal's identity over the base's own. For facts that change, I plan to give the models web search instead of training the facts in.
+
+Since 10 December every model on my Mac runs through Docker Model Runner, pulled from Hugging Face, and lazy-train adds the models it makes there. The Granite results above were measured when the models ran in Ollama.
 
 my former collaborator released the studio's browser on 7 December and has put up a second chat site, [the old site](https://the old site), and the chat can now search the web. The new site calls its model Hyperal 1.0 Spark. The Spark described here isn't trained yet, so it isn't the model answering there.
 
 ## Limits
 
 - The checks are my own. Each question is asked once and graded by simple text matching, and some are lenient: Hyperal 1.0 Fast passed the translation check with "I'll be there in ten minutos." They show whether a model keeps the site's promises and can't measure small differences between models. NoCap Bench is where I measure capability.
-- The data scripts read a style prompt that I keep private and call open models through Ollama, so they don't run from a fresh clone. The data I made for the Granite models is at the `v1.0-granite` tag.
+- The data scripts read a style prompt that I keep private and call open models through Docker Model Runner, so they don't run from a fresh clone. The data I made for the Granite models is at the `v1.0-granite` tag.
 - lazy-train runs only on Macs with Apple Silicon.
 
 ## How I built it

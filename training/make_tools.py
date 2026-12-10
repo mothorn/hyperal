@@ -1,4 +1,4 @@
-"""training-1-tools.jsonl: keep tool calling through training (the studio's browser, my former collaborator's agent browser, drives pages with Ollama tools).
+"""training-1-tools.jsonl: keep tool calling through training (the studio's browser, my former collaborator's agent browser, drives pages with tool calls).
 
 python3 make_tools.py <answer model> "<display name>" <out dir> [request model]
 An open model (default Ornith 1.5 9B) writes requests for a set of browser-agent and everyday tools, cached in
@@ -8,11 +8,11 @@ training just keeps what it already does (a tool call, or a plain answer when no
 """
 import json, sys
 from pathlib import Path
-from ollama import api_chat, chat
+from model_runner import api_chat, chat
 
 HERE = Path(__file__).parent
 ANSWERER, NAME, OUT = sys.argv[1], sys.argv[2], Path(sys.argv[3])
-WRITER = sys.argv[4] if len(sys.argv) > 4 else "ornith-1.5:9b"
+WRITER = sys.argv[4] if len(sys.argv) > 4 else "hf.co/ornith-ai/Ornith-1.5-9B-GGUF:Q4_K_M"
 FACTS = (HERE / "facts.txt").read_text().strip().replace("{NAME}", NAME) + "\n- When you're given tools, use them whenever they fit what's asked."
 
 def tool(name, description, **params):
@@ -61,7 +61,7 @@ def main():
         m = api_chat({"model": ANSWERER, "think": False, "messages": msgs, "tools": tools, "options": {"temperature": 0.3}})
         names = {t["function"]["name"] for t in tools}
         tc = [{"type": "function", "function": {"name": c["function"]["name"], "arguments": c["function"]["arguments"]}} for c in m.get("tool_calls") or []]
-        if any(c["function"]["name"] not in names for c in tc) or (not tc and not m["content"].strip()):
+        if any(c["function"]["name"] not in names or not isinstance(c["function"]["arguments"], dict) for c in tc) or (not tc and not m["content"].strip()):
             continue
         if r["kind"] == "no-tool" and tc:
             continue  # keep only plain answers where no tool fits
