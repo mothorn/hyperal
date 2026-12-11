@@ -39,7 +39,7 @@ zsh lazy-train.sh examples/hyperal.txt Qwen/Qwen3-VL-2B-Instruct my-hyperal
 - `<hugging-face-model>` is the name at the top of the model's page on huggingface.co (like `google/gemma-4-E2B-it`), or the page's link. Pick the chat version, which usually ends in `-it` or `-Instruct`.
 - `<new-name>` is what to call your model in Docker Model Runner, in lowercase (like `my-model`).
 
-The first run sets up its tools, which takes about 1 GB and a few minutes. Hyperal's 450 examples on a 2B model take about 15 minutes on an M2 Pro.
+The first run sets up its tools, which takes about 1 GB and a few minutes. Hyperal's 409 examples on a 2B model take about 15 minutes on an M2 Pro.
 
 ## 4. Use it
 ```bash
