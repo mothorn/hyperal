@@ -1,3 +1,5 @@
+<p><img src="harness/brand/asterow-lockup.svg" alt="Asterow" width="360"></p>
+
 # Asterow
 
 Asterow is my own AI: open models I set up, fine-tune and run on a computer I own instead of a cloud company's servers. It has four parts. Asterow Field answers everyday questions and reads images, Asterow Trace writes code and calls tools, Asterow Workbench is my coding agent for the terminal, and Studywick is the study partner I want to build on Field for students like me. I started the project in November 2026 as Hyperal, after rebuilding Andrej Karpathy's small GPT in C# ([TinyGPT](https://github.com/mothorn/TinyGPT)) showed me how a language model works inside and how far a tiny one is from something people can actually talk to. I renamed it Asterow on 11 December 2026. Everything I built and measured under the old name is still here under that name.
@@ -18,7 +20,7 @@ For the 409 examples that trained the first Hyperal, it reports 369 to train on 
 |---|---|---|---|
 | Asterow Field | Everyday questions, writing, math, translation and images | [TrevorJS's abliterated Gemma 4 31B](https://huggingface.co/TrevorJS/gemma-4-31B-it-uncensored-GGUF), in BF16 | Set up on paper; waits for the Mac Studio |
 | Asterow Trace | Coding agents and tool calls | [Nu0p's abliterated Qwen4 35B-A3B](https://huggingface.co/Nu0p/Qwen4-35B-A3B-Abliterated), in BF16 | Set up on paper; waits for the Mac Studio |
-| Asterow Workbench | My terminal coding agent, built on Trace | My own harness, TypeScript on Bun | Built and tested with a 9B stand-in model; its code isn't public yet |
+| Asterow Workbench | My terminal coding agent, built on Trace | My own harness, TypeScript on Bun ([`harness/`](harness/)) | Version 0.2, tested end to end with a scripted model and, before the rename, with a 9B model; waits for Trace on the Studio |
 | Studywick | Turns a student's week into one plan, picks what to study first and quizzes from their notes, and never writes or submits graded work | Field (planned) | Planning step tested with a 9B stand-in; school sign-in and connections are future work |
 
 Field and Trace are community checkpoints that other people published. I chose them and wrote how they run, and none of my training is in them yet. The models I train later will be Asterow Field 1.0 and Asterow Trace 1.0, and each ships only if it beats the checkpoint it started from. All real inference happens on one machine, a Mac Studio with 512 GB of memory that I plan to get. Every client, from Workbench to the test scripts, talks to it through Docker Model Runner, and nothing falls back to another model when it's missing. [`models/SERVING.md`](models/SERVING.md) has the exact revisions, the conversion steps and what I checked so far, and [`models/asterow.json`](models/asterow.json) is the one file that says what each name runs.
@@ -38,6 +40,7 @@ Field and Trace are community checkpoints that other people published. I chose t
 | 10 December | Moved every model on my Mac from Ollama to Docker Model Runner, pulled straight from Hugging Face. The training scripts, lazy-train, NoCap Bench and my coding agent all run through it now. |
 | 11 December | Wrote the project's own spec, gave it its own logo, and tested the planning step of Studywick on my Mac mini with an open 9B model: it found 6 of 7 assignments in a practice week and refused to write a lab report every time. |
 | 11 December | Renamed the project Asterow. Chose the community checkpoints Field and Trace start from, and wrote how the Mac Studio will serve them, with a check that runs before any model does. |
+| 11 December | Released Asterow Workbench 0.2, my coding agent (first built as Hyperal Code on 8 December): a prompt that stays readable at any terminal width and when the window is resized, pickers for commands, sessions and models, and Trace as its model. Drew the Asterow mark and the Asterow Display font from my own description. |
 | Next | Serve Field and Trace on the Mac Studio and check them for real, then train Asterow Field 1.0 and Trace 1.0. |
 
 ## How it works
@@ -116,6 +119,8 @@ I set the goals, chose the models and methods, and made the calls on cost and tr
 - [`models/`](models/): the model registry, how the Studio serves Field and Trace, the serving check, and the specs, plans and research for both.
 - [`training/`](training/): the spec, the facts prompt, the cached questions, the client every script uses, and the tests with their screenshots.
 - [`lazy-train/`](lazy-train/): the trainer and the first Hyperal's examples.
+- [`harness/`](harness/): Asterow Workbench, my terminal coding agent, with its tests ([`harness/README.md`](harness/README.md)).
+- [`harness/brand/`](harness/brand/): the Asterow mark, the lockup and the Asterow Display font.
 - [`demo/`](demo/): the demo tasks for Field and Workbench.
 - [`brand/`](brand/): the Hyperal-era logos.
 
@@ -123,4 +128,4 @@ My benchmark, NoCap Bench, scores my models and any other model in [its own repo
 
 ## Credits and licenses
 
-The code in this repository is under the Apache 2.0 license ([`LICENSE`](LICENSE)). Field starts from TrevorJS's abliterated copy of Google's Gemma 4 31B, and Trace from Nu0p's abliterated copy of Alibaba's Qwen4 35B-A3B, all four under Apache 2.0. The released test models build on IBM's Granite 4.2 and Granite Vision 5.0, also Apache 2.0. The Hyperal logos are set in Fraunces by Undercase Type, with DM Sans by Colophon Foundry for small text (both SIL Open Font License); the logos are mine and aren't covered by the code license. The test screenshots show two Wikipedia articles (CC BY-SA 4.0, listed in [`SOURCES.md`](training/test-images/SOURCES.md)). The 500 training photos come from COCO 2017 and aren't included; [`SOURCES.tsv`](training/images/coco/SOURCES.tsv) lists each one's license.
+The code in this repository is under the Apache 2.0 license ([`LICENSE`](LICENSE)). Field starts from TrevorJS's abliterated copy of Google's Gemma 4 31B, and Trace from Nu0p's abliterated copy of Alibaba's Qwen4 35B-A3B, all four under Apache 2.0. The released test models build on IBM's Granite 4.2 and Granite Vision 5.0, also Apache 2.0. The Hyperal logos are set in Fraunces by Undercase Type, with DM Sans by Colophon Foundry for small text (both SIL Open Font License); the logos are mine and aren't covered by the code license. The Asterow mark and the Asterow Display font in [`harness/brand/`](harness/brand/) were built in code from my own description, with no image model, and are under the same Apache 2.0 license as the code. The test screenshots show two Wikipedia articles (CC BY-SA 4.0, listed in [`SOURCES.md`](training/test-images/SOURCES.md)). The 500 training photos come from COCO 2017 and aren't included; [`SOURCES.tsv`](training/images/coco/SOURCES.tsv) lists each one's license.

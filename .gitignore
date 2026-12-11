@@ -8,6 +8,7 @@
 !/training/
 !/demo/
 !/lazy-train/
+!/harness/
 /lazy-train/*
 !/lazy-train/README.md
 !/lazy-train/lazy-train.sh

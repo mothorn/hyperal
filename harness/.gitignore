@@ -1,0 +1,4 @@
+node_modules/
+.evidence/
+# Scripts that make files stay on the machine that runs them; what they make is committed.
+scripts/make-*

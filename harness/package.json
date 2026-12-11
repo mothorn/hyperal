@@ -1,0 +1,23 @@
+{
+  "name": "asterow-workbench",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Asterow Workbench: a terminal coding agent for models you run yourself",
+  "bin": {
+    "asterow": "bin/asterow",
+    "hyperal": "bin/hyperal"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p .",
+    "check": "bun run typecheck && bun test",
+    "brand": "bun scripts/make-brand.ts && bun scripts/make-banner.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@xterm/headless": "^6.0.0",
+    "typescript": "^7.0.2"
+  }
+}
