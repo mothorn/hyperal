@@ -2,7 +2,7 @@
 
 On 11 Dec 2026 the project became Asterow, and its two main models became Asterow Field (first called Spark) and Asterow Trace (first called Titan), each on an abliterated community copy of the same base ([`SERVING.md`](SERVING.md)). This page uses the new names. "The untouched base" below now means that community checkpoint.
 
-I wrote this on 4 Dec 2026 (UTC), from sources I opened between 3 and 4 Dec 2026, to find better ways to tune my two test models: Asterow 1.0 Fast (fine-tuned from Granite 4.2 3B) and Asterow 1.0 (from Granite 4.2 8B), each with Granite Vision 5.0 eyes. I retired both later the same day (see the `v1.0-granite` release) and dropped Kimi K3.1 Pro on Ollama Cloud (no Ollama credit, ever). The picks below that name Granite or Kimi are a record of that plan. The findings themselves are general, and the next section says how each one carries over to Field and Trace. I'm keeping DoRA, so only its settings are in question.
+I wrote this on 4 Dec 2026 (UTC), from sources I opened between 3 and 4 Dec 2026, to find better ways to tune my two test models: Asterow 1.0 Fast (fine-tuned from Granite 4.2 3B) and Asterow 1.0 (from Granite 4.2 8B), each with Granite Vision 5.0 eyes. I retired both later the same day (see the `v1.0` release) and dropped Kimi K3.1 Pro on Ollama Cloud (no Ollama credit, ever). The picks below that name Granite or Kimi are a record of that plan. The findings themselves are general, and the next section says how each one carries over to Field and Trace. I'm keeping DoRA, so only its settings are in question.
 
 ## What carries over to Field and Trace
 
