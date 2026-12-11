@@ -31,7 +31,7 @@ Models I train later keep the names I set for them: `asterow-field-1.0:131b` and
 
 ## Steps on the Studio
 
-These commands are written for the Studio and haven't been run yet. Paths assume the repository at `~/Source/hyperal`.
+These commands are written for the Studio and haven't been run yet. Paths assume the repository at `~/Source/asterow`.
 
 1. Turn on Model Runner and check the machine:
 

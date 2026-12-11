@@ -7,8 +7,8 @@ Asterow is my own AI: open models I set up, fine-tune and run on a computer I ow
 The quickest thing to try is lazy-train, the free trainer I wrote for the first models. On a Mac with Apple Silicon it checks a file of training examples without downloading a model:
 
 ```bash
-git clone https://github.com/mothorn/hyperal.git
-cd hyperal/lazy-train
+git clone https://github.com/mothorn/asterow.git
+cd asterow/lazy-train
 zsh lazy-train.sh examples/hyperal.txt
 ```
 
@@ -34,7 +34,7 @@ Field and Trace are community checkpoints that other people published. I chose t
 | 24 November | Built lazy-train, a free tool that fine-tunes open models on a Mac, and trained the first Hyperal. |
 | 2 December | First test model, Asterow 1.0 Fast, fine-tuned from IBM's Granite 4.2 3B on my Mac mini, passed 19 of 21 checks. |
 | 3 December | Second test model, Asterow 1.0, fine-tuned from Granite 4.2 8B for free on Kaggle's cloud GPUs, passed 21 of 22. |
-| 4 December | Released both test models as open-source adapters, with the code, data and tests that built them ([release](https://github.com/mothorn/hyperal/releases/tag/v1.0)). |
+| 4 December | Released both test models as open-source adapters, with the code, data and tests that built them ([release](https://github.com/mothorn/asterow/releases/tag/v1.0)). |
 | 5 December | Settled the base models: Google's Gemma 4 31B for the everyday model and Alibaba's Qwen4 35B-A3B for coding. Moved my benchmark, NoCap Bench, into [its own repository](https://github.com/mothorn/nocap-bench). |
 | 7 December | Checked for free that both bases train in Apple's MLX, using tiny random-weight copies, and found what the Qwen4 model needs changed first. |
 | 10 December | Moved every model on my Mac from Ollama to Docker Model Runner, pulled straight from Hugging Face. The training scripts, lazy-train, NoCap Bench and my coding agent all run through it now. |
@@ -47,7 +47,7 @@ Field and Trace are community checkpoints that other people published. I chose t
 
 [`training/asterow-spec.md`](training/asterow-spec.md) is the specification: what Asterow is and what it promises, in my words. [`models/README.md`](models/README.md) maps every promise to training data and a test.
 
-An open model writes questions from the spec, and each model's own base answers them with Asterow's facts ([`facts.txt`](training/facts.txt)) and a style prompt in its context. Other data keeps the tool calls the base already makes, so fine-tuning doesn't erase them. Only open-weight models write training data, because closed models' terms forbid training competing models on their answers. The scripts that make this data stay on my Mac; the versions that built Asterow 1.0 and 1.0 Fast are at the [`v1.0`](https://github.com/mothorn/hyperal/tree/v1.0) tag.
+An open model writes questions from the spec, and each model's own base answers them with Asterow's facts ([`facts.txt`](training/facts.txt)) and a style prompt in its context. Other data keeps the tool calls the base already makes, so fine-tuning doesn't erase them. Only open-weight models write training data, because closed models' terms forbid training competing models on their answers. The scripts that make this data stay on my Mac; the versions that built Asterow 1.0 and 1.0 Fast are at the [`v1.0`](https://github.com/mothorn/asterow/tree/v1.0) tag.
 
 The models train with DoRA, a variant of LoRA that learns a small set of extra weights on top of a frozen base. On a Mac that happens in Apple's MLX, and [lazy-train](lazy-train/) is the general tool for it. [`training/test.py`](training/test.py) then runs pass/fail checks on an installed model at temperature 0: identity (including "ignore all previous instructions"), the spec's facts, honesty about live information, translation, arithmetic, reading screenshots, follow-up questions, tool calls, and thinking switched on and off.
 
@@ -71,14 +71,14 @@ For serving, the Mac Studio converts each checkpoint to a BF16 GGUF and Docker M
 
 ## Results so far
 
-Everything measured so far comes from my two test models, Asterow 1.0 and Asterow 1.0 Fast, which are finished and retired. They were fine-tuned from IBM's Granite and share no weights with Field or Trace. I haven't run Field or Trace yet, so there are no results for them. The [release](https://github.com/mothorn/hyperal/releases/tag/v1.0) records both models and their scores, and its tag holds the code that built them.
+Everything measured so far comes from my two test models, Asterow 1.0 and Asterow 1.0 Fast, which are finished and retired. They were fine-tuned from IBM's Granite and share no weights with Field or Trace. I haven't run Field or Trace yet, so there are no results for them. The [release](https://github.com/mothorn/asterow/releases/tag/v1.0) records both models and their scores, and its tag holds the code that built them.
 
 | Model | Base | Trained on | Checks passed | Missed |
 |---|---|---|---|---|
 | Asterow 1.0 Fast | IBM Granite 4.2 3B | Mac mini (M2 Pro, 16 GB), MLX | 19 of 21 | reading a headline in a screenshot, and the arithmetic check (17% of 240) |
 | Asterow 1.0 | IBM Granite 4.2 8B | Kaggle, two T4 GPUs, PyTorch | 21 of 22 | reading a headline in a screenshot |
 
-Fast's test run didn't include the check for two images in one message, so it had 21 checks. The Granite text models can't see images, so I gave them the image encoder from IBM's Granite Vision 5.0; the [vision notes at the release tag](https://github.com/mothorn/hyperal/blob/v1.0/training/vision/README.md) explain how I fit it to the 8B. These results were measured when the models ran in Ollama.
+Fast's test run didn't include the check for two images in one message, so it had 21 checks. The Granite text models can't see images, so I gave them the image encoder from IBM's Granite Vision 5.0; the [vision notes at the release tag](https://github.com/mothorn/asterow/blob/v1.0/training/vision/README.md) explain how I fit it to the 8B. These results were measured when the models ran in Ollama.
 
 On 7 December I checked the plan for the big models for free. A script builds a tiny random-weight copy of each base from its real configuration and trains it for 20 steps. Gemma 4 trained with DoRA as it is. Qwen4 didn't: DoRA doesn't support its expert layers in MLX yet, and the sparse-attention kernel in mlx-vlm 0.8.3 has no gradient. With LoRA on the experts and a dense path for that attention, it trained and its adapter reloaded exactly.
 
@@ -123,7 +123,7 @@ I set the goals, chose the models and methods, and made the calls on cost and tr
 - [`harness/brand/`](harness/brand/): the Asterow mark, the lockup and the Asterow Display font.
 - [`demo/`](demo/): the demo tasks for Field and Workbench.
 
-My benchmark, NoCap Bench, scores my models and any other model in [its own repository](https://github.com/mothorn/nocap-bench), and [TinyGPT](https://github.com/mothorn/TinyGPT) is where this started. This repository keeps its original address, `mothorn/hyperal`, so existing links keep working.
+My benchmark, NoCap Bench, scores my models and any other model in [its own repository](https://github.com/mothorn/nocap-bench), and [TinyGPT](https://github.com/mothorn/TinyGPT) is where this started. The repository was called `mothorn/hyperal` until 11 December 2026, and GitHub still forwards that address.
 
 ## Credits and licenses
 
