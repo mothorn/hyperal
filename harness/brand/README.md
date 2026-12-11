@@ -6,6 +6,7 @@ Asterow is the umbrella brand; Asterow Workbench is the terminal coding agent in
 | --- | --- |
 | `asterow-mark.svg` | The mark on its own: one path, one fill, absolute M/L/C/Z only. This file is canonical; the terminal banner is drawn from it. |
 | `asterow-lockup.svg` | The mark beside the "Asterow" wordmark, all paths in one ink, each letter its own path (`mark`, `wordmark`, `letter-A` and so on). |
+| `asterow-lockup-reversed.svg` | The same lockup in lavender `#C3B2EF`, for dark surfaces. |
 | `fonts/AsterowDisplay-Regular.ttf` | Asterow Display, the display face, as an installable TrueType font. |
 | `fonts/AsterowDisplay-Regular.woff2` | The same font for the web. |
 | `specimen.html` | The face and lockup on both surfaces, at 16, 24, 48 and 96 px. |

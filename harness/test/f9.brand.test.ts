@@ -461,3 +461,11 @@ test('ISC-179: the lockup is the mark and the wordmark as paths in #4E3A70, with
   expect(new Set(svg.match(/fill="[^"]*"/g))).toEqual(new Set([`fill="${INK}"`]))
   expect(svg.match(/<path\b/g)).toHaveLength(8)
 })
+
+test('ISC-179: the reversed lockup is the same paths in lavender #C3B2EF, for dark surfaces', () => {
+  const light = readFileSync(LOCKUP, 'utf8')
+  const dark = readFileSync(join(BRAND, 'asterow-lockup-reversed.svg'), 'utf8')
+  expect(dark).toBe(light.replaceAll('fill="#4E3A70"', 'fill="#C3B2EF"'))
+  expect(dark).not.toContain('#4E3A70')
+  expect(dark).not.toMatch(/<text\b|font-family/)
+})

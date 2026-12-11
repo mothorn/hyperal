@@ -1,4 +1,4 @@
-<p><img src="harness/brand/asterow-lockup.svg" alt="Asterow" width="360"></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="harness/brand/asterow-lockup-reversed.svg"><img src="harness/brand/asterow-lockup.svg" alt="Asterow" width="360"></picture></p>
 
 # Asterow
 

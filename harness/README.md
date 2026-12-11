@@ -1,4 +1,4 @@
-<p><img src="brand/asterow-lockup.svg" alt="Asterow" width="320"></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="brand/asterow-lockup-reversed.svg"><img src="brand/asterow-lockup.svg" alt="Asterow" width="320"></picture></p>
 
 # Asterow Workbench
 
