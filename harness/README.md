@@ -36,7 +36,7 @@ asterow -p "fix the failing test" # one turn with no prompt: progress on stderr,
 asterow -p "list the TODOs" --json # the same, with one JSON object per event on stdout
 ```
 
-Exit codes of a headless run: 0 done, 1 error, 2 usage error, 3 step limit reached or the same call kept repeating, 130 cancelled.
+Exit codes of a headless run: 0 done, 1 error, 2 usage error, 3 step limit reached or the same call kept repeating, 130 cancelled, 141 when whatever reads the output closed it early.
 
 ## The prompt
 

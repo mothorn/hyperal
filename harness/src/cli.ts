@@ -20,7 +20,7 @@ Usage
   asterow doctor | sessions | models | diff
 
 Options
-  -p, --print            run one turn and exit (exit codes: 0 done, 1 error, 2 usage, 3 step limit or stuck, 130 cancelled)
+  -p, --print            run one turn and exit (exit codes: 0 done, 1 error, 2 usage, 3 step limit or stuck, 130 cancelled, 141 output closed)
       --json             print the events as JSON lines (with -p)
   -c, --continue         continue this folder's newest session
   -r, --resume [id]      resume a session of this folder; with no id, pick one

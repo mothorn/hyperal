@@ -225,3 +225,18 @@ test('ISC-211: asterow doctor prints a line for field and for trace: what each m
   expect(lines.find((line) => line.slice(4, 13).trim() === 'Model')).toContain('asterow-trace:35b-a3b-bf16 (Asterow Trace)')
   expect(result.code).toBe(0)
 })
+
+test('ISC-208: when the reader closes the pipe early, -p stops quietly with 141 and no stack trace', async () => {
+  const home = folder('home')
+  const repo = folder('repo')
+  buildSampleRepo(repo)
+  const path = join(folder('fixture'), 'fixture.json')
+  writeFileSync(path, JSON.stringify({ steps: [{ reply: { toolCalls: [{ name: 'read', arguments: { file_path: 'src/stats.ts' } }] } }, { reply: { text: 'Done.' } }] }))
+  const env: Record<string, string | undefined> = { ...process.env, NO_COLOR: '1', ASTEROW_HOME: home, ASTEROW_FIXTURE: path }
+  const proc = Bun.spawn(['zsh', '-c', `"$0" -p read --json --no-sandbox --model trace | head -1; exit $pipestatus[1]`, BIN], { cwd: repo, env, stdout: 'pipe', stderr: 'pipe' })
+  const [stdout, stderr, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited])
+  expect(JSON.parse(stdout.trim()).type).toBe('start')
+  expect(code).toBe(141)
+  expect(stderr).not.toContain('EPIPE')
+  expect(stderr).not.toMatch(/\bat \w+ \(/)
+})

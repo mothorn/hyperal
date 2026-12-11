@@ -18,11 +18,33 @@ export interface HeadlessOptions {
 
 const EXIT: Record<Outcome, number> = { done: 0, 'step-limit': 3, stuck: 3, error: 1, cancelled: 130 }
 const HARD_STOP_MS = 2500
-
-const out = (text: string) => process.stdout.write(text)
-const err = (text: string) => process.stderr.write(text)
+// A reader that closed the pipe (`asterow -p … --json | head -1`) gets what POSIX tools give it: a quiet stop, 128 + SIGPIPE.
+export const PIPE_CLOSED = 141
 
 export async function runHeadless(opts: HeadlessOptions): Promise<number> {
+  const abort = new AbortController()
+  let closed = false
+  const gone = (error: unknown): boolean => {
+    if ((error as NodeJS.ErrnoException | null)?.code !== 'EPIPE') return false
+    closed = true
+    abort.abort()
+    return true
+  }
+  const writer = (stream: NodeJS.WriteStream) => {
+    stream.on('error', (error) => {
+      if (!gone(error)) throw error
+    })
+    return (text: string): void => {
+      if (closed) return
+      try {
+        stream.write(text)
+      } catch (error) {
+        if (!gone(error)) throw error
+      }
+    }
+  }
+  const out = writer(process.stdout)
+  const err = writer(process.stderr)
   let answer = ''
   const shown: Ui = opts.json
     ? createJsonRenderer(out)
@@ -51,7 +73,6 @@ export async function runHeadless(opts: HeadlessOptions): Promise<number> {
   }
 
   ui.handle(startEvent(run.conn, run.opened.store.id, opts.cwd, run.opened.resumed))
-  const abort = new AbortController()
   const stop = () => {
     abort.abort()
     setTimeout(() => process.exit(130), HARD_STOP_MS).unref()
@@ -62,5 +83,5 @@ export async function runHeadless(opts: HeadlessOptions): Promise<number> {
   process.off('SIGINT', stop)
   process.off('SIGTERM', stop)
   if (!opts.json && answer !== '') out(`${sanitize(answer)}\n`)
-  return EXIT[report.outcome]
+  return closed ? PIPE_CLOSED : EXIT[report.outcome]
 }
