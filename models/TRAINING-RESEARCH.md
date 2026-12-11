@@ -1,20 +1,20 @@
-# Training research: better ways to tune Hyperal
+# Training research: better ways to tune Asterow's models
 
-On 11 Dec 2026 the project became Asterow: Spark is now Asterow Field and Titan is Asterow Trace, each on an abliterated community copy of the same base ([`SERVING.md`](SERVING.md)). This page keeps the names it was written with. "The untouched base" below now means that community checkpoint.
+On 11 Dec 2026 the project became Asterow, and its two main models became Asterow Field (first called Spark) and Asterow Trace (first called Titan), each on an abliterated community copy of the same base ([`SERVING.md`](SERVING.md)). This page uses the new names. "The untouched base" below now means that community checkpoint.
 
-I wrote this on 4 Dec 2026 (UTC), from sources I opened between 3 and 4 Dec 2026, to find better ways to tune my two test models: Hyperal 1.0 Fast (Granite 4.2 3B) and Hyperal 1.0 (Granite 4.2 8B), each with Granite Vision 5.0 eyes. I retired both later the same day (see the `v1.0-granite` release) and dropped Kimi K3.1 Pro on Ollama Cloud (no Ollama credit, ever). The picks below that name Granite or Kimi are a record of that plan. The findings themselves are general, and the next section says how each one carries over to Spark and Titan. I'm keeping DoRA, so only its settings are in question.
+I wrote this on 4 Dec 2026 (UTC), from sources I opened between 3 and 4 Dec 2026, to find better ways to tune my two test models: Asterow 1.0 Fast (fine-tuned from Granite 4.2 3B) and Asterow 1.0 (from Granite 4.2 8B), each with Granite Vision 5.0 eyes. I retired both later the same day (see the `v1.0-granite` release) and dropped Kimi K3.1 Pro on Ollama Cloud (no Ollama credit, ever). The picks below that name Granite or Kimi are a record of that plan. The findings themselves are general, and the next section says how each one carries over to Field and Trace. I'm keeping DoRA, so only its settings are in question.
 
-## What carries over to Spark and Titan
+## What carries over to Field and Trace
 
 I added this section on 8 Dec 2026. The item and section numbers point at the rest of this page.
 
 - Paired pass/fail checks come first (section 7). They don't depend on the model, and without them I can't tell a real gain from noise.
-- Self-distillation from the untouched base is the plan for identity, voice and the site's facts (item 2). The teacher is the base itself with the facts prompt in its context, so it needs no second model and works for both bases. I found no on-policy distillation trainer for MLX (section 6), so on the Mac Studio I'd have to write that loop. The DPO stage for identity stays in the specs; I found only weak evidence for or against it (section 2).
+- Self-distillation from the untouched base is the plan for identity, voice and the spec's facts (item 2). The teacher is the base itself with the facts prompt in its context, so it needs no second model and works for both bases. I found no on-policy distillation trainer for MLX (section 6), so on the Mac Studio I'd have to write that loop. The DPO stage for identity stays in the specs; I found only weak evidence for or against it (section 2).
 - Distilling from a bigger model with the same tokenizer (item 1) doesn't carry over. Gemma 4 31B is the largest Gemma 4, and Qwen4 35B-A3B is the only open Qwen4, so neither base has a bigger sibling to learn from.
 - Rendered web screenshots with answers taken from the DOM (item 3) carry over as they are. Both new bases read images themselves, so the limit I worried about in Granite Vision's encoder no longer applies.
-- Reading the DOM before using pixels (item 4) is the browser agent's side (Hyperal Studywick) and still holds.
-- A small RL stage with rewards a program can check (item 5) is a later experiment. For Titan the reward already exists: the hidden tests in NoCap Bench's runner.
-- For adapter settings (item 6), I'll test DoRA on all layers at a lower learning rate against my default of the last 16 layers. Titan's expert layers take LoRA instead, because DoRA doesn't support them in MLX yet (`README.md`, "Where they train").
+- Reading the DOM before using pixels (item 4) is the browser agent's side (Studywick) and still holds.
+- A small RL stage with rewards a program can check (item 5) is a later experiment. For Trace the reward already exists: the hidden tests in NoCap Bench's runner.
+- For adapter settings (item 6), I'll test DoRA on all layers at a lower learning rate against my default of the last 16 layers. Trace's expert layers take LoRA instead, because DoRA doesn't support them in MLX yet (`README.md`, "Where they train").
 - Merging back a little of the original model (item 7) is still a cheap repair, since the tuned model and its base have the same shape.
 - Item 9 said a stronger base can beat more tuning. That is what I did on 5 Dec: the bases are now Gemma 4 31B and Qwen4 35B-A3B.
 - For facts that change, section 8 picks web search over training them in, and that still holds: a search tool feeds results in, and the model reasons over them.
@@ -37,7 +37,7 @@ Unless a source is named, the GPU-hour and dollar figures below are my own estim
 4. Let the agent read the DOM first and use pixels only when needed. A browser agent can read page text. A practitioner's browser agent reads page text, DOM and accessibility data first and calls vision only for canvas, charts, overlays and state changes. This removes most OCR failures without training. It needs only code, and the risk is low.
 5. After SFT, add a small RL stage with verifiable rewards for tool calls and math. For tool calls the reward is a valid JSON call with the right function and the right arguments; for math it is the exact number. Tool-N1 and ToolRL report +15-17% over SFT on tool benchmarks at 7-14B, and RL also forgets less than SFT (RL's Razor). It would cost an estimated 8-20 T4 hours (Unsloth GRPO) and $0. The risk is medium-high: gains depend heavily on the base model (Spurious Rewards), reward hacking is common, and thinking mode already fixes the percent-math miss at no cost.
 6. Tune DoRA's settings toward "LoRA Without Regret". Put the adapter on all layers including the MLP, keep rank 16 (rank barely matters at my data size), and set the learning rate by sweep instead of raising rank. My all-layer forgetting at rank 32 was more likely a learning-rate/scale problem than a layer-count problem, so before deciding I'll test all layers at my current scale with a lower LR. The gain should be small to medium, for 2-3 short runs, and the risk is low if the regression set in item 8 is in place.
-7. Merge back a little of the original model. SmolLM3 recovered a lost skill with a linear merge (0.9 tuned + 0.1 earlier checkpoint). I can do the same with tuned Hyperal at 0.85-0.95 and plain Granite for the rest, then re-run the checks. The gain is small (it recovers general skills) and it takes CPU minutes on this Mac. The risk is low, though it may soften identity a little.
+7. Merge back a little of the original model. SmolLM3 recovered a lost skill with a linear merge (0.9 tuned + 0.1 earlier checkpoint). I can do the same with the tuned model at 0.85-0.95 and plain Granite for the rest, then re-run the checks. The gain is small (it recovers general skills) and it takes CPU minutes on this Mac. The risk is low, though it may soften identity a little.
 8. Evaluate with paired, binary checks at the shipped quantization. See section 7. This costs nothing beyond what `training/test.py` does now and carries no risk. It comes before every other item, because 21/22 cannot show a 1-point change.
 9. For the agent browser, consider a stronger base instead of more tuning. Granite 4.2 30B scores 61.4 on BFCL v4 against 52.4 for the 8B, and my teammate found Qwen3.8 27B better as an agent. Tuning moves narrow tasks a lot, but it rarely closes a general agentic gap of that size. The cost is that users would need 32 GB-class hardware. The risk is low, since it is a product choice.
 
@@ -112,7 +112,7 @@ Sources:
 Findings:
 - SFT first, then something on-policy. SFT fixes format, and RL or on-policy distillation then generalizes and forgets less. SFT Memorizes, RL Generalizes found SFT was still needed to stabilize format, while Tool-N1 found SFT-then-RL did not always beat pure RL. The evidence is strong that on-policy beats off-policy and mixed on whether SFT must come first.
 - For tool calling, ToolRL (+17% over base, +15% over SFT) and Tool-N1 (binary reward on format and correctness; 7B/14B beat GPT-4o on their benchmarks) both used GRPO. CM2 (Feb 2026) used checklist rewards in a simulated tool environment and gained +8 tau-Bench, +10 BFCL-v4 and +12 ToolSandbox over SFT for an 8B base with 8k RL examples. Medium evidence.
-- For preference tuning (DPO, ORPO, SimPO, KTO), I found no 2025-2026 controlled study that ranks them for 3-8B identity or tool use. SmolLM3 used APO (a DPO variant) and found it more stable than DPO in internal ablations. For identity, a few hundred chosen/rejected pairs ("I am Hyperal" vs "I am Granite/Inkling/Ornith") would be a cheap test, though on-policy distillation with the facts prompt (item 2) does the same job with less data work. The evidence is weak either way.
+- For preference tuning (DPO, ORPO, SimPO, KTO), I found no 2025-2026 controlled study that ranks them for 3-8B identity or tool use. SmolLM3 used APO (a DPO variant) and found it more stable than DPO in internal ablations. For identity, a few hundred chosen/rejected pairs ("I am Asterow" vs "I am Granite/Inkling/Ornith") would be a cheap test, though on-policy distillation with the facts prompt (item 2) does the same job with less data work. The evidence is weak either way.
 - For math, thinking mode fixes the miss. Shipping `"think": true` for math-like prompts is cheaper than any training.
 - For logit and on-policy distillation, see the main section.
 
@@ -163,7 +163,7 @@ Sources:
 Findings:
 - Verified synthetic trajectories work at small sizes. APIGen-MT (xLAM-2, 1B-70B) beat GPT-4o and Claude 3.5 on tau-bench and BFCL with blueprint-then-simulate data, and 5K trajectories are open. Fara-7B did the same for web tasks. Medium-strong evidence.
 - Small models need fine-tuning for multi-turn tool use (FunctionGemma card and the Distil Labs results), and RL adds more on top (section 2).
-- For a general agent, the base dominates, so picking a stronger base can beat fine-tuning. In IBM's table, Granite 4.2 30B vs 8B is 61.4 vs 52.4 on BFCL v4 and 62.0 vs 58.1 on tau3-bench. WebBrain's benchmark had Qwen 3.5 4B (55/100) above its own tuned 450M (44/100), and my teammate's Qwen3.8 27B result fits the same pattern. Tuning a 3B/8B pays off for Hyperal's narrow promises (identity, site facts, tone, call format), but it will not make an 8B match a 27-30B agent. Medium evidence.
+- For a general agent, the base dominates, so picking a stronger base can beat fine-tuning. In IBM's table, Granite 4.2 30B vs 8B is 61.4 vs 52.4 on BFCL v4 and 62.0 vs 58.1 on tau3-bench. WebBrain's benchmark had Qwen 3.5 4B (55/100) above its own tuned 450M (44/100), and my teammate's Qwen3.8 27B result fits the same pattern. Tuning a 3B/8B pays off for Asterow's narrow promises (identity, spec facts, tone, call format), but it will not make an 8B match a 27-30B agent. Medium evidence.
 
 Sources:
 - APIGen-MT. arXiv 2504.03601, Apr 2025, revised Jul 2025. https://arxiv.org/abs/2504.03601
@@ -189,7 +189,7 @@ Sources:
 ## 7. Evaluation (short)
 
 The cheapest sound way to tell whether a run got better:
-1. Freeze a held-out set of 100-200 prompts written from Hyperal's spec, about 10 per promise, none of them used in training. Add 50 general prompts (instruction following, translation, simple math) as a forgetting check.
+1. Freeze a held-out set of 100-200 prompts written from Asterow's spec, about 10 per promise, none of them used in training. Add 50 general prompts (instruction following, translation, simple math) as a forgetting check.
 2. Make every check binary and machine-scored where possible: regex or exact match for names, numbers, JSON tool calls and headline text. Binary checks are faster and more consistent than 1-5 ratings (Hamel Husain).
 3. Run the old and new model on the same prompts, greedy, at Q4_K_M (what users get). Count the prompts that flipped from fail to pass and from pass to fail. Call it better only if the gains outnumber the losses by several flips; with 22 checks, one flip is noise.
 4. Read the failures before changing anything (error analysis), and add new failure types to the set, but never put the exact test items into the training data.
@@ -201,9 +201,9 @@ Sources:
 - Reliability without Validity. arXiv 2606.19544, Jun 2026, revised Nov 2026. https://arxiv.org/abs/2606.19544
 - Google Scholar search "LLM-as-a-judge bias reliability evaluation", 2025+ filter, opened 3 Dec 2026.
 
-## 8. Spark (Gemma 4 31B, dense) and Titan (Qwen4 35B-A3B, MoE): continued pretraining on fresh web data vs search at answer time
+## 8. Field (Gemma 4 31B, dense) and Trace (Qwen4 35B-A3B, MoE): continued pretraining on fresh web data vs search at answer time
 
-Short answer: to keep facts current, I'll give the big pair web search or retrieval. Continued pretraining (CPT) on FineWeb-style data costs a lot, teaches facts slowly and unreliably, causes forgetting, and goes stale again. I'll use training only for stable things: Hyperal's identity, voice, tool-call format, and a small set of facts that never change.
+Short answer: to keep facts current, I'll give the big pair web search or retrieval. Continued pretraining (CPT) on FineWeb-style data costs a lot, teaches facts slowly and unreliably, causes forgetting, and goes stale again. I'll use training only for stable things: Asterow's identity, voice, tool-call format, and a small set of facts that never change.
 
 Findings:
 - Retrieval beats fine-tuning for knowledge, both new and old. Ovadia et al. compared unsupervised fine-tuning (CPT-style) with RAG on knowledge tasks, and RAG won consistently, for facts the model had seen and for entirely new facts. Strong evidence (controlled, several models), though from 2023-24 and on 7B-class models.
@@ -212,12 +212,12 @@ Findings:
 - LoRA and DoRA have limited capacity. LoRA at usual ranks "learns less and forgets less". With 20B tokens of CPT it clearly underperformed full fine-tuning in code and math while keeping out-of-domain skills better, and full fine-tuning learned updates of 10-100x higher rank (Biderman et al., 2024). Thinking Machines (Sep 2025) agree that LoRA falls behind once the data exceeds adapter capacity, which happens in pretraining-sized runs and not in post-training-sized ones. So a DoRA adapter on a 31B or 35B base can hold a small, focused fact set but not a fresh web crawl. Strong evidence.
 - In Thinking Machines' forgetting test, training Qwen3-8B on internal documents dropped IF-eval from 85 to 79 even with 30% chat data mixed in; on-policy distillation from the earlier model brought it back to 83 while keeping the knowledge. Any CPT on the big pair would need that repair step too. Medium-strong evidence.
 - Facts drift. A 2026 benchmark of real, time-stamped events found that both vanilla RAG and learning-based updates struggle as facts keep changing (forgetting, temporal inconsistency), and its fix was time-aware retrieval with no training. Medium evidence. Retrieval needs good dates and ranking, while training needs re-running every time the world moves.
-- CPT can still pay. A practitioner who CPT-trained Qwen 3.5 4B on a fictional subway map reported 2-3x faster answers than putting the map in the prompt, and then added RAG for changing data (closures, events). Weak evidence (one blog, tiny model). The pattern that fits Hyperal is to train the stable core and retrieve the changing part.
-- For cost, my own estimate (not from a source) is that training compute is about 6 x active parameters x tokens. Spark's Gemma 4 31B is dense, so all 31.3B parameters are active: one billion tokens is about 1.9e20 FLOPs, roughly 240-380 GPU hours on RTX PRO 6000-class cards at realistic utilization. Titan's Qwen4 35B-A3B activates about 3B per token, so the same billion tokens is about 1.8e19 FLOPs, roughly 20-40 GPU hours. (The 131b and 135b in their names are product labels, base size + 100.) Memory still scales with the total size, and LoRA/DoRA cuts memory but not much compute (Thinking Machines put a LoRA pass at about two thirds of a full pass). The forgetting repair comes on top. Retrieval costs longer prompts at answer time and a search backend, and a browser agent already has the page in hand.
+- CPT can still pay. A practitioner who CPT-trained Qwen 3.5 4B on a fictional subway map reported 2-3x faster answers than putting the map in the prompt, and then added RAG for changing data (closures, events). Weak evidence (one blog, tiny model). The pattern that fits Asterow is to train the stable core and retrieve the changing part.
+- For cost, my own estimate (not from a source) is that training compute is about 6 x active parameters x tokens. Field's Gemma 4 31B is dense, so all 31.3B parameters are active: one billion tokens is about 1.9e20 FLOPs, roughly 240-380 GPU hours on RTX PRO 6000-class cards at realistic utilization. Trace's Qwen4 35B-A3B activates about 3B per token, so the same billion tokens is about 1.8e19 FLOPs, roughly 20-40 GPU hours. (The 131b and 135b in their names are product labels, base size + 100.) Memory still scales with the total size, and LoRA/DoRA cuts memory but not much compute (Thinking Machines put a LoRA pass at about two thirds of a full pass). The forgetting repair comes on top. Retrieval costs longer prompts at answer time and a search backend, and a browser agent already has the page in hand.
 
-My recommendation for Spark and Titan:
+My recommendation for Field and Trace:
 1. Ship them with search and page reading (the agent browser), and train them to use those tools well (tool-call data and the RL ideas in section 2).
-2. Teach identity, voice and Hyperal's facts with the same small SFT plus on-policy self-distillation I had planned for the Granite pair before retiring it, rather than CPT.
+2. Teach identity, voice and Asterow's facts with the same small SFT plus on-policy self-distillation I had planned for the Granite pair before retiring it, rather than CPT.
 3. If a fixed body of knowledge must live in the weights (for example my own project docs), use many paraphrased QA versions of it instead of raw text, and follow with on-policy distillation from the untouched base to repair forgetting.
 
 Sources:

@@ -3,7 +3,6 @@
 !/.gitignore
 !/README.md
 !/LICENSE
-!/brand/
 !/models/
 !/training/
 !/demo/
@@ -16,7 +15,6 @@
 /training/images/coco/*
 !/training/images/coco/SOURCES.tsv
 # Generators stay on my Mac; only what they make is published.
-/brand/make_*
 /training/make_*
 .DS_Store
 __pycache__/

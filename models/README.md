@@ -1,6 +1,6 @@
 # The Asterow models
 
-This page covers Asterow's two models, Field and Trace. Both are named `asterow-` in Docker Model Runner, the prefix that tells Asterow models from anything else installed (models named `hyperal-` before 11 Dec 2026 still count), and both are made to do exactly what Asterow's spec ([`../training/asterow-spec.md`](../training/asterow-spec.md)) promises. [`asterow.json`](asterow.json) maps each alias to the exact model it runs, and [`SERVING.md`](SERVING.md) is how the Mac Studio serves them. Studywick, the study partner for students I want to build first, is meant to run on Field. My two test models, Hyperal 1.0 and 1.0 Fast on IBM Granite 4.2 8B and 3B, were released and retired on 4 Dec 2026 under the project's old name; their code, data, results and trained adapters are in the GitHub release `v1.0-granite`.
+This page covers Asterow's two models, Field and Trace. Both are named `asterow-` in Docker Model Runner, the prefix that tells Asterow models from anything else installed (models named `hyperal-` before 11 Dec 2026 still count), and both are made to do exactly what Asterow's spec ([`../training/asterow-spec.md`](../training/asterow-spec.md)) promises. [`asterow.json`](asterow.json) maps each alias to the exact model it runs, and [`SERVING.md`](SERVING.md) is how the Mac Studio serves them. Studywick, the study partner for students I want to build first, is meant to run on Field. My two test models, Asterow 1.0 and Asterow 1.0 Fast, fine-tuned from IBM Granite 4.2 8B and 3B, were released and retired on 4 Dec 2026. The GitHub release `v1.0-granite` records them and their results, and its tag holds the code that built them.
 
 | Model | Model name | Base | Training | Sees | Runs on |
 |---|---|---|---|---|---|
@@ -34,7 +34,7 @@ I'll publish them on my Hugging Face account as `Asterow-Field-1.0-131B` and `As
 ## The teacher (free only, since 4 Dec 2026)
 I dropped Kimi K3.1 Pro through Ollama Cloud, because there will be no Ollama credit. Until I have the Mac Studio or Google Cloud has billing, everything runs on Kaggle or my Mac mini, for free.
 - `training-1`, Asterow's own promises, is answered by each model's own base with the facts prompt in its context, because a student trained on another model's answers stopped translating under a system prompt (24 to 25 Nov). That set needs no other teacher.
-- `training-2` needs an open teacher that runs free. On Kaggle's two T4s, the biggest proven fit is Ornith 1.5 35B (`hf.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q6_K`, 29.2 GB), which taught Hyperal 1.0 and is `make_training2.py`'s default. Both new bases are stronger than it, so their `training-2` waits for a stronger open teacher on Google Cloud or the Mac Studio.
+- `training-2` needs an open teacher that runs free. On Kaggle's two T4s, the biggest proven fit is Ornith 1.5 35B (`hf.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q6_K`, 29.2 GB), which taught Asterow 1.0 and is `make_training2.py`'s default. Both new bases are stronger than it, so their `training-2` waits for a stronger open teacher on Google Cloud or the Mac Studio.
 - Coding answers are kept only if they pass NoCap Bench's sandboxed runner ([`runner.mjs`](https://github.com/mothorn/nocap-bench/blob/main/runner.mjs)), whoever writes them.
 
 ## What Asterow promises (11 Dec 2026)
@@ -71,7 +71,7 @@ Google Cloud is the only paid route I'd use, and only once it has billing. There
 - Trace gets DoRA on Qwen4 35B-A3B in BF16 (114 GB), once a released Transformers version loads `qwen4_moe` (its config was written by 5.26.0.dev0). JAX on TPUs would need a port.
 - The teacher is an open model on the same chips ("The teacher", above).
 
-Kaggle is free: 2× 16 GB T4 (no BF16), ~30 GB of RAM, 30 GPU hours a week, 12-hour sessions and a 20 GB output folder. Hyperal 1.0 trained there on 3 Dec. It needed FP16 with loss scaling, the model split over both cards, and weights copied in one tensor at a time (the scripts are in `v1.0-granite`). Field's base at 4 bits (~17 GB) might fit a QLoRA run across both cards, with the adapter merged into the BF16 weights afterwards; Trace's (~29 GB) is tight. Both are untested.
+Kaggle is free: 2× 16 GB T4 (no BF16), ~30 GB of RAM, 30 GPU hours a week, 12-hour sessions and a 20 GB output folder. Asterow 1.0 trained there on 3 Dec. It needed FP16 with loss scaling, the model split over both cards, and weights copied in one tensor at a time (the scripts are in `v1.0-granite`). Field's base at 4 bits (~17 GB) might fit a QLoRA run across both cards, with the adapter merged into the BF16 weights afterwards; Trace's (~29 GB) is tight. Both are untested.
 
 On Google Cloud, I price every run before it starts and shut everything down after. DWS Flex-start uses preemptible quota (standard if there's none), may wait up to 2 hours for a card and runs 10 minutes to 7 days. G4 (RTX PRO 6000) is in us-central1-b, -c and -f (Google's docs, 2 Dec). Forum reports say new accounts are sometimes refused GPU quota.
 
@@ -110,9 +110,9 @@ My fine-tuning lessons are in `../training/KARPATHY-LESSONS.md`.
 ## Rules
 - I use open weights only, for every base and every model that writes training data.
 - While models are loaded, at least 8 GB of memory stays free. I set this rule on 21 Nov and eased it on 24 Nov.
-- I use full precision wherever it fits; otherwise I compress one step at a time (8 → 6 → 5 bits), never to 2 or 3 bits. I set this rule on 21 Nov and overrode it once, on 2 Dec, for Hyperal 1.0's teacher on Kaggle ("whatever works").
+- I use full precision wherever it fits; otherwise I compress one step at a time (8 → 6 → 5 bits), never to 2 or 3 bits. I set this rule on 21 Nov and overrode it once, on 2 Dec, for Asterow 1.0's teacher on Kaggle ("whatever works").
 - I never train or tune on [NoCap Bench](https://github.com/mothorn/nocap-bench). Before each training run, the data goes through its `filter.mjs`, which finds anything too close to a task.
 - A model ships only if it beats its own base.
 
 ## Releasing
-The Granite release is open source (Apache 2.0, 4 Dec 2026). Field and Trace will be too, on Hugging Face (see "The main duo"), keeping the bases' license terms and credits.
+My first release, Asterow 1.0 and 1.0 Fast, came out under Apache 2.0 on 4 Dec 2026. Field and Trace will be too, on Hugging Face (see "The main duo"), keeping the bases' license terms and credits.

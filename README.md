@@ -2,7 +2,7 @@
 
 # Asterow
 
-Asterow is my own AI: open models I set up, fine-tune and run on a computer I own instead of a cloud company's servers. It has four parts. Asterow Field answers everyday questions and reads images, Asterow Trace writes code and calls tools, Asterow Workbench is my coding agent for the terminal, and Studywick is the study partner I want to build on Field for students like me. I started the project in November 2026 as Hyperal, after rebuilding Andrej Karpathy's small GPT in C# ([TinyGPT](https://github.com/mothorn/TinyGPT)) showed me how a language model works inside and how far a tiny one is from something people can actually talk to. I renamed it Asterow on 11 December 2026. Everything I built and measured under the old name is still here under that name.
+Asterow is my own AI: open models I set up, fine-tune and run on a computer I own instead of a cloud company's servers. It has four parts. Asterow Field answers everyday questions and reads images, Asterow Trace writes code and calls tools, Asterow Workbench is my coding agent for the terminal, and Studywick is the study partner I want to build on Field for students like me. I started the project in November 2026 as Hyperal, after rebuilding Andrej Karpathy's small GPT in C# ([TinyGPT](https://github.com/mothorn/TinyGPT)) showed me how a language model works inside and how far a tiny one is from something people can actually talk to. I renamed it Asterow on 11 December 2026, together with the two test models I had released, which are now Asterow 1.0 and Asterow 1.0 Fast. Older work, like the first example set for lazy-train, keeps the name it was built under.
 
 The quickest thing to try is lazy-train, the free trainer I wrote for the first models. On a Mac with Apple Silicon it checks a file of training examples without downloading a model:
 
@@ -32,22 +32,22 @@ Field and Trace are community checkpoints that other people published. I chose t
 | 30 October | Started rebuilding Karpathy's tiny GPT in C# to learn how transformers work. |
 | Mid-November | Started the project, then called Hyperal. |
 | 24 November | Built lazy-train, a free tool that fine-tunes open models on a Mac, and trained the first Hyperal. |
-| 2 December | First test model, Hyperal 1.0 Fast on IBM's Granite 4.2 3B, trained on my Mac mini, passed 19 of 21 checks. |
-| 3 December | Second test model, Hyperal 1.0 on Granite 4.2 8B, trained for free on Kaggle's cloud GPUs, passed 21 of 22. |
+| 2 December | First test model, Asterow 1.0 Fast, fine-tuned from IBM's Granite 4.2 3B on my Mac mini, passed 19 of 21 checks. |
+| 3 December | Second test model, Asterow 1.0, fine-tuned from Granite 4.2 8B for free on Kaggle's cloud GPUs, passed 21 of 22. |
 | 4 December | Released both test models as open-source adapters, with the code, data and tests that built them ([release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite)). |
 | 5 December | Settled the base models: Google's Gemma 4 31B for the everyday model and Alibaba's Qwen4 35B-A3B for coding. Moved my benchmark, NoCap Bench, into [its own repository](https://github.com/mothorn/nocap-bench). |
 | 7 December | Checked for free that both bases train in Apple's MLX, using tiny random-weight copies, and found what the Qwen4 model needs changed first. |
 | 10 December | Moved every model on my Mac from Ollama to Docker Model Runner, pulled straight from Hugging Face. The training scripts, lazy-train, NoCap Bench and my coding agent all run through it now. |
 | 11 December | Wrote the project's own spec, gave it its own logo, and tested the planning step of Studywick on my Mac mini with an open 9B model: it found 6 of 7 assignments in a practice week and refused to write a lab report every time. |
-| 11 December | Renamed the project Asterow. Chose the community checkpoints Field and Trace start from, and wrote how the Mac Studio will serve them, with a check that runs before any model does. |
-| 11 December | Released Asterow Workbench 0.2, my coding agent (first built as Hyperal Code on 8 December): a prompt that stays readable at any terminal width and when the window is resized, pickers for commands, sessions and models, and Trace as its model. Drew the Asterow mark and the Asterow Display font from my own description. |
+| 11 December | Renamed the project and its two test models Asterow. Chose the community checkpoints Field and Trace start from, and wrote how the Mac Studio will serve them, with a check that runs before any model does. |
+| 11 December | Released Asterow Workbench 0.2, my coding agent (first built on 8 December): a prompt that stays readable at any terminal width and when the window is resized, pickers for commands, sessions and models, and Trace as its model. Drew the Asterow mark and the Asterow Display font from my own description. |
 | Next | Serve Field and Trace on the Mac Studio and check them for real, then train Asterow Field 1.0 and Trace 1.0. |
 
 ## How it works
 
 [`training/asterow-spec.md`](training/asterow-spec.md) is the specification: what Asterow is and what it promises, in my words. [`models/README.md`](models/README.md) maps every promise to training data and a test.
 
-An open model writes questions from the spec, and each model's own base answers them with Asterow's facts ([`facts.txt`](training/facts.txt)) and a style prompt in its context. Other data keeps the tool calls the base already makes, so fine-tuning doesn't erase them. Only open-weight models write training data, because closed models' terms forbid training competing models on their answers. The scripts that make this data stay on my Mac; the versions that built the Granite models are at the [`v1.0-granite`](https://github.com/mothorn/hyperal/tree/v1.0-granite) tag.
+An open model writes questions from the spec, and each model's own base answers them with Asterow's facts ([`facts.txt`](training/facts.txt)) and a style prompt in its context. Other data keeps the tool calls the base already makes, so fine-tuning doesn't erase them. Only open-weight models write training data, because closed models' terms forbid training competing models on their answers. The scripts that make this data stay on my Mac; the versions that built Asterow 1.0 and 1.0 Fast are at the [`v1.0-granite`](https://github.com/mothorn/hyperal/tree/v1.0-granite) tag.
 
 The models train with DoRA, a variant of LoRA that learns a small set of extra weights on top of a frozen base. On a Mac that happens in Apple's MLX, and [lazy-train](lazy-train/) is the general tool for it. [`training/test.py`](training/test.py) then runs pass/fail checks on an installed model at temperature 0: identity (including "ignore all previous instructions"), the spec's facts, honesty about live information, translation, arithmetic, reading screenshots, follow-up questions, tool calls, and thinking switched on and off.
 
@@ -71,12 +71,12 @@ For serving, the Mac Studio converts each checkpoint to a BF16 GGUF and Docker M
 
 ## Results so far
 
-Everything measured so far comes from the Hyperal test models, which are finished and retired. I haven't run Field or Trace yet, so there are no results for them. The [release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite) holds the test models' DoRA adapters, plus the trained projector layers for Hyperal 1.0, and its tag holds the code and data that built them.
+Everything measured so far comes from my two test models, Asterow 1.0 and Asterow 1.0 Fast, which are finished and retired. They were fine-tuned from IBM's Granite and share no weights with Field or Trace. I haven't run Field or Trace yet, so there are no results for them. The [release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite) records both models and their scores, and its tag holds the code that built them.
 
 | Model | Base | Trained on | Checks passed | Missed |
 |---|---|---|---|---|
-| Hyperal 1.0 Fast | Granite 4.2 3B | Mac mini (M2 Pro, 16 GB), MLX | 19 of 21 | reading a headline in a screenshot, and the arithmetic check (17% of 240) |
-| Hyperal 1.0 | Granite 4.2 8B | Kaggle, two T4 GPUs, PyTorch | 21 of 22 | reading a headline in a screenshot |
+| Asterow 1.0 Fast | IBM Granite 4.2 3B | Mac mini (M2 Pro, 16 GB), MLX | 19 of 21 | reading a headline in a screenshot, and the arithmetic check (17% of 240) |
+| Asterow 1.0 | IBM Granite 4.2 8B | Kaggle, two T4 GPUs, PyTorch | 21 of 22 | reading a headline in a screenshot |
 
 Fast's test run didn't include the check for two images in one message, so it had 21 checks. The Granite text models can't see images, so I gave them the image encoder from IBM's Granite Vision 5.0; the [vision notes at the release tag](https://github.com/mothorn/hyperal/blob/v1.0-granite/training/vision/README.md) explain how I fit it to the 8B. These results were measured when the models ran in Ollama.
 
@@ -106,7 +106,7 @@ python3 training/test.py <model-name> "<display name>"
 
 ## Limits
 
-- The checks are my own. Each question is asked once and graded by simple text matching, and some are lenient: Hyperal 1.0 Fast passed the translation check with "I'll be there in ten minutos." They show whether a model keeps the spec's promises and can't measure small differences between models. [NoCap Bench](https://github.com/mothorn/nocap-bench) is where I measure capability.
+- The checks are my own. Each question is asked once and graded by simple text matching, and some are lenient: Asterow 1.0 Fast passed the translation check with "I'll be there in ten minutos." They show whether a model keeps the spec's promises and can't measure small differences between models. [NoCap Bench](https://github.com/mothorn/nocap-bench) is where I measure capability.
 - The data scripts and my style prompt stay on my Mac, so the training data can't be rebuilt from a fresh clone.
 - lazy-train runs only on Macs with Apple Silicon, and Field and Trace need a machine with far more memory than most Macs have.
 
@@ -122,10 +122,9 @@ I set the goals, chose the models and methods, and made the calls on cost and tr
 - [`harness/`](harness/): Asterow Workbench, my terminal coding agent, with its tests ([`harness/README.md`](harness/README.md)).
 - [`harness/brand/`](harness/brand/): the Asterow mark, the lockup and the Asterow Display font.
 - [`demo/`](demo/): the demo tasks for Field and Workbench.
-- [`brand/`](brand/): the Hyperal-era logos.
 
 My benchmark, NoCap Bench, scores my models and any other model in [its own repository](https://github.com/mothorn/nocap-bench), and [TinyGPT](https://github.com/mothorn/TinyGPT) is where this started. This repository keeps its original address, `mothorn/hyperal`, so existing links keep working.
 
 ## Credits and licenses
 
-The code in this repository is under the Apache 2.0 license ([`LICENSE`](LICENSE)). Field starts from TrevorJS's abliterated copy of Google's Gemma 4 31B, and Trace from Nu0p's abliterated copy of Alibaba's Qwen4 35B-A3B, all four under Apache 2.0. The released test models build on IBM's Granite 4.2 and Granite Vision 5.0, also Apache 2.0. The Hyperal logos are set in Fraunces by Undercase Type, with DM Sans by Colophon Foundry for small text (both SIL Open Font License); the logos are mine and aren't covered by the code license. The Asterow mark and the Asterow Display font in [`harness/brand/`](harness/brand/) were built in code from my own description, with no image model, and are under the same Apache 2.0 license as the code. The test screenshots show two Wikipedia articles (CC BY-SA 4.0, listed in [`SOURCES.md`](training/test-images/SOURCES.md)). The 500 training photos come from COCO 2017 and aren't included; [`SOURCES.tsv`](training/images/coco/SOURCES.tsv) lists each one's license.
+The code in this repository is under the Apache 2.0 license ([`LICENSE`](LICENSE)). Field starts from TrevorJS's abliterated copy of Google's Gemma 4 31B, and Trace from Nu0p's abliterated copy of Alibaba's Qwen4 35B-A3B, all four under Apache 2.0. The released test models, Asterow 1.0 and 1.0 Fast, are fine-tuned from IBM's Granite 4.2 8B and 3B and use the image encoder from IBM's Granite Vision 5.0, also Apache 2.0. Workbench's design was studied against three open-source coding agents, OpenCode, OpenClaw and Pi (all MIT), and no code was copied from them ([`harness/THIRD_PARTY.md`](harness/THIRD_PARTY.md)). The Asterow mark and the Asterow Display font in [`harness/brand/`](harness/brand/) were built in code from my own description, with no image model, and are under the same Apache 2.0 license as the code. The test screenshots show two Wikipedia articles (CC BY-SA 4.0, listed in [`SOURCES.md`](training/test-images/SOURCES.md)). The 500 training photos come from COCO 2017 and aren't included; [`SOURCES.tsv`](training/images/coco/SOURCES.tsv) lists each one's license.
