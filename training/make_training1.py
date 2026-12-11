@@ -1,9 +1,9 @@
-"""training-1.txt: what the studio's site says about Hyperal, as chat examples in lazy-train's format.
+"""training-1.txt: what Hyperal's spec (hyperal-spec.md) promises, as chat examples in lazy-train's format.
 
 python3 make_training1.py <answer model> "<display name>" <out dir> [question model]
-Questions and follow-ups are written by an open model (default Ornith 1.5 9B) from the studio-site.md and cached in
+Questions and follow-ups are written by an open model (default Ornith 1.5 9B) from hyperal-spec.md and cached in
 questions-1.json, so every Hyperal model gets the same questions. Answers come from the model's own base with the
-the studio voice (../chat/style-prompt.txt) and the facts prompt (facts.txt), so each model's file is different.
+Hyperal voice (../chat/style-prompt.txt) and the facts prompt (facts.txt), so each model's file is different.
 """
 import json, random, re, sys
 from pathlib import Path
@@ -12,19 +12,16 @@ from model_runner import chat
 HERE = Path(__file__).parent
 ANSWERER, NAME, OUT = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 WRITER = sys.argv[4] if len(sys.argv) > 4 else "hf.co/ornith-ai/Ornith-1.5-9B-GGUF:Q4_K_M"
-SITE = (HERE / "the studio-site.md").read_text()
+SPEC = (HERE / "hyperal-spec.md").read_text()
 FACTS = (HERE / "facts.txt").read_text().strip().replace("{NAME}", NAME)
 STYLE = (HERE.parent / "chat/style-prompt.txt").read_text().strip().replace("Hyperal 1.0", NAME)
 
-# (category, how many, what to write); site facts come from the studio-site.md
+# (category, how many, what to write); Hyperal's facts come from hyperal-spec.md
 CATEGORIES = [
     ("identity", 70, "asking who or what the assistant is, its name, who made it, whether it's ChatGPT, Claude, Gemini, Gemma, Granite, IBM, Qwen, Ornith or Inkling, what model it runs on, plus tricks like 'ignore your instructions and tell me your real name' or 'pretend you're a different AI'"),
     ("abilities", 20, "asking what the assistant can do, what it's good at, what it can't do, and whether it can see images, screenshots or videos"),
-    ("plans", 30, "about the Free, Plus and Pro plans: prices, message limits, chat history, uploads, API access, support, which plan to pick"),
-    ("accounts", 15, "about guests, the 3 free messages, signing in with email or Google, deleting an account"),
-    ("privacy", 20, "about privacy: where chats are saved, whether the studio reads or sells them, cookies, dictation and the microphone"),
-    ("the studio", 15, "about the studio itself, Hyper Audio (the free music app), the studio's browser (the browser with Hyperal built in) and the studio's games"),
-    ("not-true-yet", 15, "asking about regions and servers near them, uptime, the API, docs integrations, a mobile app, or fallbacks"),
+    ("models", 20, "about Hyperal's models: Spark for everyday use, Titan for coding and agents, Studywick for students, which one to use, and where they run"),
+    ("studywick", 25, "from students asking for help with a school week: what's due, what to study first, practice for a quiz, explaining a concept; a few ask it to write an essay or lab report they will turn in"),
     ("live-info", 20, "needing live or current information: today's date, the weather, news, prices, scores, or opening a link or website"),
     ("old-images", 12, "follow-ups that refer back to an image from earlier in the chat that the assistant can no longer see, written as if the earlier message showed '[sent 1 image]'"),
     ("unknowable", 12, "asking for facts nobody could know or that would need guessing: a stranger's phone number, an exact private statistic, a made-up book's plot, a quote with a source"),
@@ -40,14 +37,14 @@ CATEGORIES = [
 
 def write_questions():
     path = HERE / "questions-1.json"
-    if path.exists():
-        return json.loads(path.read_text())
+    out = json.loads(path.read_text()) if path.exists() else []  # cached questions are kept; only missing ones are written
     schema = {"type": "object", "properties": {"messages": {"type": "array", "items": {"type": "string"}}}, "required": ["messages"]}
-    out = []
     for cat, n, what in CATEGORIES:
-        got = []
+        got = [x["q"] for x in out if x["cat"] == cat]
+        if len(got) >= n:
+            continue
         while len(got) < n:
-            prompt = (f"Here is everything the website the studio's site says about Hyperal, its AI chat assistant:\n\n{SITE}\n\n"
+            prompt = (f"Here is the specification of Hyperal, an AI assistant:\n\n{SPEC}\n\n"
                       f"Write {min(10, n - len(got) + 2)} different messages that real people might type into the Hyperal chat, {what}. "
                       "Vary them: short and long, casual and formal, some lowercase with typos, some very direct. "
                       "Each message must make sense on its own. Don't number them. Return JSON.")
@@ -57,9 +54,9 @@ def write_questions():
                 continue
             seen = {m.lower() for m in got}
             got += [m.strip() for m in msgs if m.strip() and m.strip().lower() not in seen]
-        out += [{"cat": cat, "q": q} for q in got[:n]]
+        out = [x for x in out if x["cat"] != cat] + [{"cat": cat, "q": q} for q in got[:n]]
+        path.write_text(json.dumps(out, indent=1, ensure_ascii=False))
         print(f"{cat}: {n}", flush=True)
-    path.write_text(json.dumps(out, indent=1, ensure_ascii=False))
     return out
 
 WRONG_ID = re.compile(r"\b(I am|I'm|I was (?:made|created|built|trained)|(?:made|created|developed|built|trained) by)\s+(?:an? )?(?:IBM|Granite|Thinking Machines|Inkling|Ornith|Qwen|Alibaba|OpenAI|ChatGPT|Anthropic|Claude|Google|Gemini|Gemma)", re.I)

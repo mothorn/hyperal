@@ -1,4 +1,4 @@
-"""training-1-tools.jsonl: keep tool calling through training (the studio's browser, my former collaborator's agent browser, drives pages with tool calls).
+"""training-1-tools.jsonl: keep tool calling through training (agents such as Hyperal Code and Studywick work through tool calls).
 
 python3 make_tools.py <answer model> "<display name>" <out dir> [request model]
 An open model (default Ornith 1.5 9B) writes requests for a set of browser-agent and everyday tools, cached in

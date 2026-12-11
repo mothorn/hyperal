@@ -1,8 +1,8 @@
 # Hyperal Spark 1.0
 
-Model ID: `hyperal-spark-1.0:131b` (my label for the site is "Hyperal Spark 1.0"; my former collaborator's new chat site shows "Hyperal 1.0 Spark", and we haven't settled which it will be)
+Model ID: `hyperal-spark-1.0:131b` (shown as "Hyperal Spark 1.0")
 
-Spark is the main Hyperal. It covers everyday questions, writing, research, math, translation, summaries, ideas, images and screenshots, and video: everything the studio's site promises. "131b" is the product name (base 31B + 100); the model card states the real counts.
+Spark is the main Hyperal. It covers everyday questions, writing, research, math, translation, summaries, ideas, images and screenshots, and video: everything in Hyperal's spec (`../../training/hyperal-spec.md`). Hyperal Studywick, the student agent, runs on it. "131b" is the product name (base 31B + 100); the model card states the real counts.
 
 ## Base
 The base is `google/gemma-4-31B-it`, the largest Gemma 4, released by Google DeepMind in March 2026 under Apache 2.0. I chose it on 5 Dec 2026, and it's final.

@@ -1,8 +1,8 @@
 """training-1-old-images.txt: when a follow-up asks about an image from earlier in the chat, say it can't be seen anymore.
 
 python3 make_oldimages.py <answer model> "<display name>" <model data dir> [how many] [writer model]
-the studio's site resends only the text of earlier messages, so an earlier image shows up as "[sent 1 image]" (the site's
-promise: "admits when it can't"). Each example takes a real image question and answer from training-2.txt; the writer
+Hyperal's chat resends only the text of earlier messages, so an earlier image shows up as "[sent 1 image]" (the spec's
+promise: it asks to see an earlier image again instead of guessing). Each example takes a real image question and answer from training-2.txt; the writer
 (an open model) asks a follow-up about another detail; the model's own base answers, told for this one generation that
 the image is gone. Only answers that say so and ask for the image again are kept.
 """

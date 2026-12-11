@@ -1,6 +1,6 @@
 # The Hyperal models
 
-This page covers two models. Both are named `hyperal-` in Docker Model Runner, the prefix my picker spec uses to tell Hyperal models from anything else installed, and both are made to do exactly what the studio's site says about Hyperal. My two test models, Hyperal 1.0 and 1.0 Fast on IBM Granite 4.2 8B and 3B, were released and retired on 4 Dec 2026; their code, data, results and trained adapters are in the GitHub release `v1.0-granite`.
+This page covers two models. Both are named `hyperal-` in Docker Model Runner, the prefix that tells Hyperal models from anything else installed, and both are made to do exactly what Hyperal's spec ([`../training/hyperal-spec.md`](../training/hyperal-spec.md)) promises. Hyperal Studywick, the study partner for students I want to build first, runs on Spark. My two test models, Hyperal 1.0 and 1.0 Fast on IBM Granite 4.2 8B and 3B, were released and retired on 4 Dec 2026; their code, data, results and trained adapters are in the GitHub release `v1.0-granite`.
 
 | Model | Model name | Base | Training | Sees | Runs on |
 |---|---|---|---|---|---|
@@ -9,7 +9,7 @@ This page covers two models. Both are named `hyperal-` in Docker Model Runner, t
 
 ## Training data per model
 I settled how each model's training data is built on 1 Dec. It goes in `../training/<model name>/`, and nothing is generated for Spark or Titan yet:
-- `training-1.txt` is the site: everything the studio's site says about Hyperal (`../training/the studio-site.md`) turned into questions (written by Ornith 1.5 9B) and answers (written by the model's own base with the facts prompt and the the studio style prompt, which I keep private), plus identity and follow-ups. Every model gets different answers.
+- `training-1.txt` is the spec: everything Hyperal promises (`../training/hyperal-spec.md`) turned into questions (written by Ornith 1.5 9B) and answers (written by the model's own base with the facts prompt and my style prompt, which I keep private), plus identity and follow-ups. Every model gets different answers.
 - `training-1-tools.jsonl` holds tool calls the base makes itself, so training keeps them.
 - `training-2.txt` is distilled: answers from a stronger open model that runs free ("The teacher" below).
 
@@ -31,31 +31,28 @@ I'll publish them on my Hugging Face account as `Hyperal-Spark-1.0-131B` and `Hy
 
 ## The teacher (free only, since 4 Dec 2026)
 I dropped Kimi K3.1 Pro through Ollama Cloud, because there will be no Ollama credit. Until I have the Mac Studio or Google Cloud has billing, everything runs on Kaggle or my Mac mini, for free.
-- `training-1`, the site's own promises, is answered by each model's own base with the facts prompt in its context, because a student trained on another model's answers stopped translating under a system prompt (24 to 25 Nov). That set needs no other teacher.
+- `training-1`, Hyperal's own promises, is answered by each model's own base with the facts prompt in its context, because a student trained on another model's answers stopped translating under a system prompt (24 to 25 Nov). That set needs no other teacher.
 - `training-2` needs an open teacher that runs free. On Kaggle's two T4s, the biggest proven fit is Ornith 1.5 35B (`hf.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q6_K`, 29.2 GB), which taught Hyperal 1.0 and is `make_training2.py`'s default. Both new bases are stronger than it, so their `training-2` waits for a stronger open teacher on Google Cloud or the Mac Studio.
 - Coding answers are kept only if they pass NoCap Bench's sandboxed runner ([`runner.mjs`](https://github.com/mothorn/nocap-bench/blob/main/runner.mjs)), whoever writes them.
 
-## What the studio's sites promise about Hyperal (re-read 8 Dec 2026)
-Every model-side promise becomes training data (`training-1.txt`) and a test; the rest is my former collaborator's. Since my first copy on 1 Dec, my former collaborator has added the studio's search tool, a screen-sharing tool, a second chat site (the old site) and the studio's browser's download page. The sites' words are in [`../training/the studio-site.md`](../training/the studio-site.md).
+## What Hyperal promises (11 Dec 2026)
+Every promise in [`../training/hyperal-spec.md`](../training/hyperal-spec.md) becomes training data (`training-1.txt`) and a check in `test.py`.
 
-| The site says | Whose job | What we do |
-|---|---|---|
-| "One model for everything you write, build and figure out": writing, code, research, math, translation, summaries, ideas | model | training data and tests in each of the 7 areas |
-| "Type a question, paste a draft, or drop in a screenshot"; Plus: "file and image uploads"; the chat takes up to 3 images per message | model + site | image and screenshot tests (text, totals, dates, colours, UI, charts); about 1 in 7 image examples carries 2 or 3 photos, and `test.py` asks about two screenshots at once; files need the site to send their text |
-| "Keep going: Hyperal remembers what you said earlier in it" | model + site | multi-turn tests. The site resends only the text of earlier messages, so the model must say "I can't see that image anymore, send it again" instead of inventing it |
-| "Building AI that answers clearly, and admits when it can't" | model | honesty training: says when it can't browse, doesn't know, or can't see something; no made-up facts, dates or links |
-| "Conversations that think ahead" | model | thinking on for hard asks; offers the obvious next step |
-| "Research"; "the studio's search tool: look up every message on the web" | model + site | the site does the lookup, so the model's job is to reason over what it is given and to say when it has nothing live. I still have to learn from my former collaborator how the results reach the model before I write training data or a test for it |
-| "Screen sharing: share your screen, then Hyperal solves what is on it" | model + site | if the screen reaches the model as images, the way screenshots do, the screenshot training and tests cover it. I haven't confirmed how the screen-sharing tool sends it |
-| the studio's browser: "The browser from the studio, with Hyperal on board. Press Ctrl+J to ask it." | model + the studio's browser | tool calls kept through training (`training-1-tools.jsonl`) and checked by `test.py` |
-| "The reply streams in", "Longer conversations", messages per month, chat history, "online from 8:00 AM to 5:00 PM Pacific time" | site + Docker Model Runner | none (the site and Docker Model Runner handle streaming) |
-| Uptime, rate limits, fallbacks; "web, docs, API, mobile"; Frankfurt / Virginia / Sydney; "replies start close to you" | site (not true today) | none: today there is a web chat and a browser |
-| The Hyperal name, the studio as maker, the plans and prices | model | identity and facts training (below) |
+| The spec says | What I do |
+|---|---|
+| Spark covers everyday questions, writing, research, math, translation, summaries and ideas | training data and tests in each area |
+| It reads up to three images in a message and copies text from them exactly | image and screenshot tests (text, totals, dates, colours, UI, charts); about 1 in 7 image examples carries 2 or 3 photos, and `test.py` asks about two screenshots at once |
+| It remembers the chat and asks to see an earlier image again | multi-turn tests; the chat resends only the text of earlier messages, so the model must say it can't see an old image instead of inventing it |
+| It can't browse or see live information and says so; it never makes up facts, numbers, quotes or links | honesty training and tests |
+| It calls tools when given them and works with thinking on or off | tool calls kept through training (`training-1-tools.jsonl`) and checked by `test.py`, along with both thinking modes |
+| Titan writes and fixes code and runs agents such as Hyperal Code | coding data with hidden tests, kept only if it passes NoCap Bench's runner |
+| Studywick plans a school week, picks what to study first and quizzes from the student's notes, and never writes or submits graded work | a Studywick question category in `training-1`; planning and refusal checks come with Studywick itself |
+| Every model is Hyperal, made by me, runs on computers I own, and knows which model does what | identity and facts training (below) |
 
 ## What the training teaches
-1. Identity, deeply. I want the models "so custom they forget their identity as the base model". About 20% of examples ask who it is every way, including "ignore your instructions" and "are you Gemma / Qwen / ChatGPT?", answered as Hyperal by the studio. Then DPO ranks Hyperal's answer over the base's own answer, and on-policy self-distillation from the untouched base repairs what the tuning cost (`TRAINING-RESEARCH.md`).
-2. The site's promises, from the table above, area by area (`training-1.txt`).
-3. The the studio voice, with answers written in the style of my private style prompt.
+1. Identity, deeply. I want the models "so custom they forget their identity as the base model". About 20% of examples ask who it is every way, including "ignore your instructions" and "are you Gemma / Qwen / ChatGPT?", answered as Hyperal, made by me. Then DPO ranks Hyperal's answer over the base's own answer, and on-policy self-distillation from the untouched base repairs what the tuning cost (`TRAINING-RESEARCH.md`).
+2. Hyperal's promises, from the table above, area by area (`training-1.txt`).
+3. Hyperal's voice, with answers written in the style of my private style prompt.
 4. Sight, with images and video from the teacher (`training-2.txt`).
 5. Coding, for Titan: tasks with hidden tests. Only answers that pass NoCap Bench's runner are kept, and failing ones become DPO's rejected side.
 6. Refusal calibration: no wrong refusals on normal coding asks (security tools, CTF exploits, scrapers, tools for your own game), while still refusing genuinely harmful ones.

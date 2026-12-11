@@ -4,8 +4,8 @@ Kaggle's free T4s and taught Hyperal 1.0), in lazy-train's format plus IMAGE: li
 python3 make_training2.py <captions_val2017.json> "<display name>" <out dir> [how many images] [teacher]
 Images: COCO 2017 val photos whose Flickr licence allows reuse (CC BY, CC BY-SA, no known copyright, US Gov),
 saved in images/coco/ with images/coco/SOURCES.tsv (file, licence, Flickr URL). For each image the teacher sees the
-photo, writes the question a person might ask, then answers it in the the studio voice; the people-written COCO captions
-are given to it only as a check against mistakes. About 1 in 7 messages carries 2 or 3 photos, since the studio's site takes up
+photo, writes the question a person might ask, then answers it in the Hyperal voice; the people-written COCO captions
+are given to it only as a check against mistakes. About 1 in 7 messages carries 2 or 3 photos, since Hyperal takes up
 to 3 images per message. An example is:  IMAGE: images/coco/<file>.jpg (one line per photo) / USER: ... / AI: ...
 """
 import json, random, re, sys, urllib.request
@@ -47,7 +47,7 @@ def main():
     random.seed(3)
     lines, kept, n = [f"SYSTEM: {FACTS}", "---"], 0, 0
     while n < len(rows):
-        k = random.choice((2, 3)) if random.random() < 0.15 else 1  # the studio's site takes up to 3 images per message
+        k = random.choice((2, 3)) if random.random() < 0.15 else 1  # Hyperal takes up to 3 images per message
         group, n = rows[n:n + k], n + k
         img, many = [str(r[0]) for r in group], len(group) > 1
         kind = "a question that compares or connects these photos" if many else random.choice(KINDS)

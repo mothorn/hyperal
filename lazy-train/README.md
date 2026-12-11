@@ -13,7 +13,7 @@ Make a `.txt` file in `examples/`. Each example is a `USER:` line and an `AI:` a
 
 ```text
 USER: who made you?
-AI: the studio made me. I'm Hyperal.
+AI: Aarav made me. I'm Hyperal.
 ---
 USER: fix this: i cant come tmrw
 AI: "I can't come tomorrow."
