@@ -118,7 +118,7 @@ function familyName(font: Font): string | null {
   return null
 }
 
-// ---------- an SVG path flattener for absolute M, L, C, Z ----------
+// ---------- an SVG path flattener for absolute M, L, Q, C, Z ----------
 
 type Pt = [number, number]
 
@@ -147,6 +147,16 @@ function flatten(d: string): Pt[][] {
         const t = i / 32
         const u = 1 - t
         open.push([u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * e[0], u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * e[1]])
+      }
+      cur = e
+    } else if (cmd === 'Q') {
+      const b: Pt = [n(), n()]
+      const e: Pt = [n(), n()]
+      const a = cur
+      for (let i = 1; i <= 16; i++) {
+        const t = i / 16
+        const u = 1 - t
+        open.push([u * u * a[0] + 2 * u * t * b[0] + t * t * e[0], u * u * a[1] + 2 * u * t * b[1] + t * t * e[1]])
       }
       cur = e
     } else if (cmd === 'Z') {
@@ -468,4 +478,81 @@ test('ISC-179: the reversed lockup is the same paths in lavender #C3B2EF, for da
   expect(dark).toBe(light.replaceAll('fill="#4E3A70"', 'fill="#C3B2EF"'))
   expect(dark).not.toContain('#4E3A70')
   expect(dark).not.toMatch(/<text\b|font-family/)
+})
+
+// ---------- ISC-212 and ISC-213: the 11 Dec details ----------
+
+test('ISC-212: the crown rises in one straight cut, leaving the round shoulder on its tangent, to a sharp corner over the front leg', () => {
+  const { d, box } = markFile()
+  expect(flatten(d)).toHaveLength(1)
+  const tokens = d.match(/[A-Za-z]|-?\d*\.?\d+/g)!
+  const steps: { cmd: string; pts: Pt[] }[] = []
+  for (let i = 0; i < tokens.length; ) {
+    const cmd = tokens[i++]!
+    const n = cmd === 'C' ? 3 : cmd === 'Z' ? 0 : 1
+    const pts: Pt[] = []
+    for (let k = 0; k < n; k++) pts.push([Number(tokens[i++]), Number(tokens[i++])])
+    steps.push({ cmd, pts })
+  }
+  const ends = steps.map((step) => step.pts.at(-1))
+  const top = Math.min(...ends.filter(Boolean).map((p) => p![1]))
+  const at = ends.findIndex((p) => p?.[1] === top)
+  // The highest point is a line's end, past the middle of the mark, with a curve right before the line.
+  expect(steps[at]!.cmd).toBe('L')
+  expect(steps[at - 1]!.cmd).toBe('C')
+  const tip = ends[at]!
+  expect(tip[0]).toBeGreaterThan(box[0]! + 0.8 * box[2]!)
+  const [, c2, from] = steps[at - 1]!.pts as [Pt, Pt, Pt]
+  const angle = (a: Pt, b: Pt): number => Math.atan2(b[1] - a[1], b[0] - a[0])
+  const turn = (x: number): number => Math.abs(Math.atan2(Math.sin(x), Math.cos(x)))
+  // On the shoulder's tangent: the cut leaves the curve in the direction the curve was already going.
+  expect(turn(angle(c2, from) - angle(from, tip))).toBeLessThan(0.02)
+  // A sharp corner: the cut and the front edge meet at well under a right angle.
+  const next = ends[at + 1]!
+  expect(turn(angle(tip, from) - angle(tip, next))).toBeLessThan((65 * Math.PI) / 180)
+})
+
+test('ISC-212: the small banner keeps both legs with the doorway between them', async () => {
+  const { BANNER } = await import(join(here, '../src/ui/banner.generated.ts'))
+  for (const rows of [BANNER.small.unicode, BANNER.wide.unicode] as string[][]) {
+    const feet = rows.at(-1)!.trimEnd()
+    expect(feet.split(/\s+/).filter(Boolean).length, rows.join('\n')).toBe(2)
+  }
+})
+
+const letter = (id: string): { d: string; box: number[] } => {
+  const d = new RegExp(`id="${id}"[^>]*\\sd="([^"]*)"`).exec(readFileSync(LOCKUP, 'utf8'))![1]!
+  const pts = flatten(d).flat()
+  const xs = pts.map((p) => p[0])
+  const ys = pts.map((p) => p[1])
+  return { d, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)] }
+}
+
+test('ISC-213: the bar of the e steps up toward the front: its back half sits lower than its front half', () => {
+  const { d, box } = letter('letter-e')
+  const size = 120
+  const grid = raster(d, [box[0]!, box[1]!, box[3]!, box[3]!], size)
+  const width = Math.round((box[2]! / box[3]!) * size)
+  const bar = (col: number): number => {
+    const runs: [number, number][] = []
+    grid.forEach((row, y) => {
+      if (row[col] && (y === 0 || !grid[y - 1]![col])) runs.push([y, y])
+      if (row[col]) runs[runs.length - 1]![1] = y
+    })
+    const middle = runs.map(([a, b]) => (a + b) / 2).sort((a, b) => Math.abs(a - size / 2) - Math.abs(b - size / 2))
+    return middle[0]!
+  }
+  const offset = Math.round((size - width) / 2)
+  expect(bar(offset + Math.round(width * 0.25)) - bar(offset + Math.round(width * 0.7))).toBeGreaterThan(size * 0.04)
+})
+
+test('ISC-213: the top of the t is cut on a slant that rises toward the front', () => {
+  const { d, box } = letter('letter-t')
+  // The stem above the crossbar: its highest point on each side of its middle is the cut's back and front corner.
+  const stem = flatten(d).flat().filter((p) => p[1] < box[1]! + 0.15 * box[3]!)
+  const xs = stem.map((p) => p[0])
+  const middle = (Math.min(...xs) + Math.max(...xs)) / 2
+  const highest = (side: Pt[]): number => Math.min(...side.map((p) => p[1]))
+  const drop = highest(stem.filter((p) => p[0] < middle)) - highest(stem.filter((p) => p[0] > middle))
+  expect(drop).toBeGreaterThan(0.2 * (Math.max(...xs) - Math.min(...xs)))
 })

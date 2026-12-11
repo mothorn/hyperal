@@ -52,7 +52,7 @@ test.skipIf(!script)('ISC-132: the script runs in a copy of harness/ alone, and 
   const clean = mirror(stored, svg)
   expect(run(clean.script, '--check').code).toBe(0)
 
-  const edited = mirror(stored.replace('▄███▄', '▄█ █▄'), svg)
+  const edited = mirror(stored.replace('█', ' '), svg)
   const check = run(edited.script, '--check')
   expect(check.code).toBe(1)
   expect(check.text).toContain('make-banner.ts')
@@ -89,13 +89,13 @@ test('ISC-180: the script draws a wide banner of 4 rows and a small one of 2, ea
   }
 })
 
-test('ISC-180: the wide banner is the arch: ink at the crown, a doorway open at the bottom between two legs', () => {
+test('ISC-180: the wide banner is the mark: a crown rising to a point at the front, a doorway open at the bottom between two legs', () => {
   const rows = BANNER.wide.unicode
   const bottom = rows[rows.length - 1]!
   const inked = [...bottom].map((char) => char !== ' ')
   const runs = inked.reduce((count, on, i) => count + (on && !inked[i - 1] ? 1 : 0), 0)
   expect(runs).toBe(2)
-  expect(rows[0]!.trim()).toMatch(/^▄█+▄$/)
+  expect(rows[0]!.trim()).toMatch(/^▄+█$/)
   expect(readFileSync(SVG, 'utf8')).toMatch(/<path\b[^>]*fill="#4E3A70"/)
 })
 

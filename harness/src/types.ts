@@ -1,4 +1,4 @@
-// The shared contract of Hyperal Code. Every module codes against these types.
+// The shared contract of Asterow Workbench. Every module codes against these types.
 // One owner per kind of state: session/store.ts owns history (the append-only log),
 // agent/loop.ts owns control flow, provider/* owns the wire format.
 

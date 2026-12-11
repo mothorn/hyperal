@@ -155,9 +155,9 @@ test('notInstalled says so when nothing is installed and stays quiet when the li
   expect(notInstalled('a:1b', null).message).toBe('Docker Model Runner has no model named a:1b.')
 })
 
-test('ISC-129: once a hyperal- model is installed, only hyperal- models are listed', () => {
-  const installed = [model(STAND_IN), model('hyperal-spark-1.0:131b', 64), model('gemma4:12b'), model('hyperal-titan-1.0:135b', 114)]
-  expect(visibleModels(installed).map((m) => m.name)).toEqual(['hyperal-spark-1.0:131b', 'hyperal-titan-1.0:135b'])
+test('ISC-129: once an asterow- or older hyperal- model is installed, only those models are listed', () => {
+  const installed = [model(STAND_IN), model('hyperal-spark-1.0:131b', 64), model('gemma4:12b'), model('asterow-trace:35b-a3b-bf16', 114)]
+  expect(visibleModels(installed).map((m) => m.name)).toEqual(['hyperal-spark-1.0:131b', 'asterow-trace:35b-a3b-bf16'])
 })
 
 test('ISC-129: until then every installed model is listed', () => {

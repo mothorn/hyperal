@@ -1,19 +1,19 @@
 // Made by scripts/make-banner.ts from brand/asterow-mark.svg. Don't edit it: change the mark, then run the script.
 //
 // wide
-//     ▄███▄
-//    ██▀▀██
-//    █▀  █▀
-//   ██  ██
-//     _###_
-//    ##""##
-//    #"  #"
-//   ##  ##
+//       ▄▄▄█
+//    ▄█████
+//    ██  ██
+//   ██  ██▀
+//       ___#
+//    _#####
+//    ##  ##
+//   ##  ##"
 //
 // small
-//   ▄██
+//    ▄▄█
 //   █ █
-//   _##
+//    __#
 //   # #
 
 // Rows of the mark in half blocks, and the same rows in ASCII for terminals that show only that.
@@ -23,6 +23,6 @@ export interface BannerArt {
 }
 
 export const BANNER: { readonly wide: BannerArt; readonly small: BannerArt } = {
-  wide: { unicode: ["  ▄███▄", " ██▀▀██", " █▀  █▀", "██  ██ "], ascii: ["  _###_", " ##\"\"##", " #\"  #\"", "##  ## "] },
-  small: { unicode: ["▄██", "█ █"], ascii: ["_##", "# #"] },
+  wide: { unicode: ["    ▄▄▄█", " ▄█████ ", " ██  ██ ", "██  ██▀ "], ascii: ["    ___#", " _##### ", " ##  ## ", "##  ##\" "] },
+  small: { unicode: [" ▄▄█", "█ █ "], ascii: [" __#", "# # "] },
 }

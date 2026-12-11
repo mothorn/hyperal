@@ -117,7 +117,7 @@ export function requireTools(info: ModelInfo): void {
 }
 
 // The name a model goes by: its registry name (Asterow Trace), or for an own model the registry doesn't list, its brand
-// and words (hyperal-spark-1.0 is Hyperal Spark 1.0).
+// and words (asterow-field-1.0 is Asterow Field 1.0, an older hyperal-spark-1.0 is Hyperal Spark 1.0).
 export function modelLabel(name: string, entry: RegistryModel | null = null): string {
   if (entry) return entry.name
   if (!own(name)) return name
