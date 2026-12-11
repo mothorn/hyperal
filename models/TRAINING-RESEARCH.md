@@ -1,5 +1,7 @@
 # Training research: better ways to tune Hyperal
 
+On 11 Dec 2026 the project became Asterow: Spark is now Asterow Field and Titan is Asterow Trace, each on an abliterated community copy of the same base ([`SERVING.md`](SERVING.md)). This page keeps the names it was written with. "The untouched base" below now means that community checkpoint.
+
 I wrote this on 4 Dec 2026 (UTC), from sources I opened between 3 and 4 Dec 2026, to find better ways to tune my two test models: Hyperal 1.0 Fast (Granite 4.2 3B) and Hyperal 1.0 (Granite 4.2 8B), each with Granite Vision 5.0 eyes. I retired both later the same day (see the `v1.0-granite` release) and dropped Kimi K3.1 Pro on Ollama Cloud (no Ollama credit, ever). The picks below that name Granite or Kimi are a record of that plan. The findings themselves are general, and the next section says how each one carries over to Spark and Titan. I'm keeping DoRA, so only its settings are in question.
 
 ## What carries over to Spark and Titan

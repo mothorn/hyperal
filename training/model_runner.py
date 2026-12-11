@@ -1,5 +1,5 @@
-"""Talk to this Mac's Docker Model Runner, one model at a time.
-CLI: python3 model_runner.py <model> "<question>" [image ...]
+"""Talk to Docker Model Runner, one model at a time: this Mac's, or the Mac Studio's when MODEL_RUNNER_HOST points there.
+CLI: python3 model_runner.py <model> "<question>" [image ...]   (<model>: field, trace, or any installed name)
 
 Memory guard (1 Dec 2026: loading a 17 GB model on this 16 GB Mac froze it and the watchdog restarted it): before a
 model is used, every other loaded model is unloaded, and a model bigger than MAX_GB is refused. Each model also gets a
@@ -8,13 +8,21 @@ Qwen3.5 9B), which ran this Mac's GPU out of memory (10 Dec 2026)."""
 import base64, functools, json, mimetypes, os, re, sys, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
-MAX_GB = float(os.environ.get("HYPERAL_MAX_GB", 11))  # raise it on bigger machines
-CONTEXT = int(os.environ.get("HYPERAL_CONTEXT", 16384))
+REGISTRY = json.loads((Path(__file__).resolve().parent.parent / "models/asterow.json").read_text())
+MAX_GB = float(os.environ.get("ASTEROW_MAX_GB") or os.environ.get("HYPERAL_MAX_GB") or 11)  # raise it on the Mac Studio
+CONTEXT = int(os.environ.get("ASTEROW_CONTEXT") or os.environ.get("HYPERAL_CONTEXT") or REGISTRY["contextSize"])
 KEEP_ALIVE = "30m"
-URL = os.environ.get("MODEL_RUNNER_HOST", "http://127.0.0.1:12434").rstrip("/")
+URL = os.environ.get(REGISTRY["endpointSetting"], REGISTRY["endpoint"]).rstrip("/")
 URL = URL if URL.startswith("http") else "http://" + URL
 STORE = Path.home() / ".docker/models"
 FIX = "open Docker Desktop, then run: docker desktop enable model-runner --tcp=12434"
+
+def resolve(name):
+    """field, trace (or the old spark, titan) -> the Model Runner ID in models/asterow.json. Any other name is used
+    exactly as given, so installed hyperal- models keep working. Nothing is ever swapped for a different model."""
+    for alias, m in REGISTRY["models"].items():
+        if name.strip().lower() in (alias, *m["aliases"]): return m["runtimeId"]
+    return name
 
 def request(path, body=None, timeout=60, missing=None):
     data = None if body is None else json.dumps(body).encode()
@@ -41,7 +49,9 @@ def gib(size):
 @functools.cache
 def entry(name):
     """The stored model's /models entry (with its GGUF metadata), or exit if it isn't there."""
-    mid = request("/models/" + urllib.parse.quote(name, safe="/:"), missing=f"{name} isn't in Docker Model Runner (docker model ls lists what is)")["id"]
+    name = resolve(name)
+    mid = request("/models/" + urllib.parse.quote(name, safe="/:"), missing=f"{name} isn't in Docker Model Runner at {URL} "
+                  "(docker model ls lists what is; models/SERVING.md sets up Asterow Field and Trace)")["id"]
     return next(m for m in request("/models") if m["id"] == mid)
 
 def manifest(name):
@@ -103,6 +113,7 @@ def arguments(a):
 def api_chat(body, timeout=900):
     """body: model, messages with image paths, think, options, format, tools, as the training scripts write them; returns
     the message as they read it: content, thinking (when there is any) and tool_calls with arguments as dicts."""
+    body = {**body, "model": resolve(body["model"])}
     only(body["model"])
     r = request("/engines/v1/chat/completions", openai_body(body), timeout)
     m = r["choices"][0]["message"]

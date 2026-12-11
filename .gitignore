@@ -6,6 +6,7 @@
 !/brand/
 !/models/
 !/training/
+!/demo/
 !/lazy-train/
 /lazy-train/*
 !/lazy-train/README.md
@@ -13,5 +14,8 @@
 !/lazy-train/examples/
 /training/images/coco/*
 !/training/images/coco/SOURCES.tsv
+# Generators stay on my Mac; only what they make is published.
+/brand/make_*
+/training/make_*
 .DS_Store
 __pycache__/

@@ -1,0 +1,82 @@
+{
+  "about": "Asterow's model registry: what each alias runs, where it comes from, and what it must be able to do. Clients resolve aliases here; the Mac Studio's Docker Model Runner answers. See SERVING.md.",
+  "endpoint": "http://127.0.0.1:12434",
+  "endpointSetting": "MODEL_RUNNER_HOST",
+  "contextSize": 16384,
+  "models": {
+    "field": {
+      "name": "Asterow Field",
+      "role": "everyday questions, writing, math and images; Studywick's intended model",
+      "runtimeId": "asterow-field:31b-bf16",
+      "trainedId": "asterow-field-1.0:131b",
+      "aliases": [
+        "spark"
+      ],
+      "legacyIds": [
+        "hyperal-spark-1.0:131b"
+      ],
+      "capabilities": [
+        "text",
+        "tools",
+        "vision"
+      ],
+      "architecture": "gemma4",
+      "upstream": {
+        "release": "TrevorJS/gemma-4-31B-it-uncensored-GGUF",
+        "releaseRevision": "9df23c751dcd4810ad1626386e6e78d8e43a04dc",
+        "releaseFiles": [
+          "gemma-4-31B-it-uncensored-Q4_K_M.gguf",
+          "gemma-4-31B-it-uncensored-Q8_0.gguf"
+        ],
+        "source": "TrevorJS/gemma-4-31B-it-uncensored",
+        "sourceRevision": "fd8c03ddb7c828a1731d66f8a858b82b4c79b64d",
+        "author": "TrevorJS",
+        "baseModel": "google/gemma-4-31B-it",
+        "license": "apache-2.0",
+        "method": "norm-preserving biprojected abliteration of Gemma 4 31B-it (refusal direction removed, no fine-tuning)",
+        "format": "safetensors, BF16, 31.27B parameters, 62.5 GB"
+      },
+      "artifact": {
+        "format": "GGUF BF16, plus a BF16 mmproj (vision projector)",
+        "madeFrom": "source at sourceRevision",
+        "madeWith": "llama.cpp convert_hf_to_gguf.py --outtype bf16, then again with --mmproj",
+        "why": "the release has no BF16 file and no projector; Asterow runs each model uncompressed"
+      }
+    },
+    "trace": {
+      "name": "Asterow Trace",
+      "role": "coding agents and tool calls; Workbench's model",
+      "runtimeId": "asterow-trace:35b-a3b-bf16",
+      "trainedId": "asterow-trace-1.0:135b",
+      "aliases": [
+        "titan"
+      ],
+      "legacyIds": [
+        "hyperal-titan-1.0:135b"
+      ],
+      "capabilities": [
+        "text",
+        "tools",
+        "vision"
+      ],
+      "architecture": "qwen4exp",
+      "upstream": {
+        "release": "Nu0p/Qwen4-35B-A3B-Abliterated",
+        "releaseRevision": "a2879ef0bbba76bde2e2fa52a461bc35b8590db8",
+        "source": "Nu0p/Qwen4-35B-A3B-Abliterated",
+        "sourceRevision": "a2879ef0bbba76bde2e2fa52a461bc35b8590db8",
+        "author": "Nu0p",
+        "baseModel": "Qwen/Qwen4-35B-A3B",
+        "license": "apache-2.0",
+        "method": "dual-mode abliteration of Qwen4 35B-A3B with an honesty-protected direction, strength 2.25 (no fine-tuning)",
+        "format": "safetensors, BF16, 56.82B parameters in the checkpoint (35B MoE, 3B active), 113.6 GB"
+      },
+      "artifact": {
+        "format": "GGUF BF16, plus a BF16 mmproj (vision projector)",
+        "madeFrom": "source at sourceRevision, without the repository's Python files",
+        "madeWith": "llama.cpp convert_hf_to_gguf.py --outtype bf16, then again with --mmproj",
+        "why": "Docker Model Runner serves safetensors only through vllm-metal, which ran under 2 tokens/s on 10 Dec 2026; GGUF runs on llama.cpp's Metal engine"
+      }
+    }
+  }
+}

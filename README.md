@@ -1,47 +1,8 @@
-<p align="center"><img src="brand/hyperal-wordmark.png" alt="Hyperal" width="360"></p>
+# Asterow
 
-# Hyperal
+Asterow is my own AI: open models I set up, fine-tune and run on a computer I own instead of a cloud company's servers. It has four parts. Asterow Field answers everyday questions and reads images, Asterow Trace writes code and calls tools, Asterow Workbench is my coding agent for the terminal, and Studywick is the study partner I want to build on Field for students like me. I started the project in November 2026 as Hyperal, after rebuilding Andrej Karpathy's small GPT in C# ([TinyGPT](https://github.com/mothorn/TinyGPT)) showed me how a language model works inside and how far a tiny one is from something people can actually talk to. I renamed it Asterow on 11 December 2026. Everything I built and measured under the old name is still here under that name.
 
-Hyperal is my own AI: open models I fine-tune and run on computers I own. Hyperal Spark is for everyday questions and images, Hyperal Titan is for coding and agents, and Hyperal Studywick, the first thing I want to build on them, is a study partner that turns a student's week into one plan and explains without doing the work. Each Hyperal model is an open model that I fine-tune so it knows who it is and keeps the promises in its spec, while still calling tools and reading images. I started the project after rebuilding Andrej Karpathy's small GPT in C# ([TinyGPT](https://github.com/mothorn/TinyGPT)), which showed me how a language model works inside and how far a tiny one is from something people can actually talk to.
-
-## Milestones
-
-| Date (2026, UTC) | What happened |
-|---|---|
-| 30 October | Started rebuilding Karpathy's tiny GPT in C# to learn how transformers work. |
-| Mid-November | Started Hyperal. |
-| 24 November | Built lazy-train, a free tool that fine-tunes open models on a Mac, and trained the first Hyperal. |
-| 2 December | First test model, Hyperal 1.0 Fast on IBM's Granite 4.2 3B, trained on my Mac mini, passed 19 of 21 checks. |
-| 3 December | Second test model, Hyperal 1.0 on Granite 4.2 8B, trained for free on Kaggle's cloud GPUs, passed 21 of 22. |
-| 4 December | Released both test models as open-source adapters, with the code, data and tests that built them ([release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite)). |
-| 5 December | Settled the main models' bases: Google's Gemma 4 31B for Spark and Alibaba's Qwen4 35B-A3B for Titan. Moved my benchmark, NoCap Bench, into [its own repository](https://github.com/mothorn/nocap-bench). |
-| 7 December | Checked for free that both bases train in Apple's MLX, using tiny random-weight copies, and found what Titan needs changed first. |
-| 10 December | Moved every model on my Mac from Ollama to Docker Model Runner, pulled straight from Hugging Face. The training scripts, lazy-train, NoCap Bench and Hyperal's own coding agent all run through it now. |
-| 11 December | Wrote Hyperal's own spec, gave it its own logo, and tested the planning step of Hyperal Studywick on my Mac mini with an open 9B model: it found 6 of 7 assignments in a practice week and refused to write a lab report every time. |
-| Next | Train the main models, Hyperal Spark for everyday use and Hyperal Titan for coding, and publish each on Hugging Face once it beats its base model. |
-
-## How it works
-
-[`training/hyperal-spec.md`](training/hyperal-spec.md) is the specification: what Hyperal is and what it promises, in my words. [`models/README.md`](models/README.md) maps every promise to training data and a test.
-
-The scripts in [`training/`](training/) make the training data. An open model writes questions from the spec, and the model's own base answers them with Hyperal's facts ([`facts.txt`](training/facts.txt)) and a style prompt in its context. Other scripts keep the tool calls the base already makes, so fine-tuning doesn't erase them, and teach the model to ask for an earlier image again, since Hyperal's chat resends only the text of past messages. Answers about photos come from a stronger open teacher. Only open-weight models write training data, because closed models' terms forbid training competing models on their answers.
-
-The models train with DoRA, a variant of LoRA that learns a small set of extra weights on top of a frozen base model. On my Mac that happens in Apple's MLX. [lazy-train](lazy-train/) is the general tool: a single script I built that checks a Hugging Face model and a file of examples, trains a DoRA, merges it into the model and adds the result to Docker Model Runner. The Granite test models used its training settings and merge step, plus extra code for the image encoder.
-
-[`training/test.py`](training/test.py) then runs 22 pass/fail checks on the installed model through Docker Model Runner, at temperature 0. They cover identity (including "ignore all previous instructions"), Hyperal's own facts, honesty about live information, translation, arithmetic, reading screenshots, follow-up questions, tool calls, and thinking switched on and off.
-
-My Mac mini has 16 GB of memory. Hyperal 1.0 Fast (3B) trained on it. The 8B was too much: using it to write its own training data pushed the Mac 11 GB into swap and filled the disk. Hyperal 1.0 trained on Kaggle's free pair of T4 GPUs instead, in PyTorch, in about 8.8 GPU hours. The Granite text models also can't see images, so I gave them the image encoder from IBM's Granite Vision 5.0. The 3B has the same shape as the language model inside Granite Vision, so IBM's projector layers fit unchanged. The 8B is wider, so I started each projector's last layer from a least-squares map between the two models' token embeddings, which share a vocabulary, and trained those layers along with the DoRA. The [vision notes at the release tag](https://github.com/mothorn/hyperal/blob/v1.0-granite/training/vision/README.md) have the details.
-
-## What went wrong, and what I learned
-
-- When I trained every layer of a 2B model at a higher rank, it forgot skills it already had. A third pass over the data made the held-back loss rise. lazy-train now trains the last 16 layers for two passes. My later reading points to the learning rate as the more likely cause of the forgetting, so I plan to test all layers again with a lower one.
-- A model trained on another model's answers stopped translating when it had a system prompt. Training it on its own answers, with the facts in its prompt, fixed that, which is why each base now answers its own training questions.
-- On 1 December I loaded a 17 GB model on my 16 GB Mac. It froze, and the watchdog restarted it. My scripts now keep one model loaded at a time and refuse any model over 11 GB.
-- The held-back loss stopped improving about two-thirds of the way through training, so more steps on the same data would not have helped. That pushed me toward better data and different training methods.
-
-## Try it
-
-You need a Mac with Apple Silicon. lazy-train checks an examples file before it downloads any model:
+The quickest thing to try is lazy-train, the free trainer I wrote for the first models. On a Mac with Apple Silicon it checks a file of training examples without downloading a model:
 
 ```bash
 git clone https://github.com/mothorn/hyperal.git
@@ -49,42 +10,102 @@ cd hyperal/lazy-train
 zsh lazy-train.sh examples/hyperal.txt
 ```
 
-For the included set of 409 Hyperal examples it reports 369 to train on and 40 held back, then `The file looks good.` If uv or Python 3.13 is missing, the script fetches it first. Training also needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Model Runner turned on (`docker desktop enable model-runner --tcp=12434`) and downloads the base model; [`lazy-train/README.md`](lazy-train/README.md) explains the steps. For example:
+For the 409 examples that trained the first Hyperal, it reports 369 to train on and 40 held back, then `The file looks good.`
 
-```bash
-zsh lazy-train.sh examples/hyperal.txt Qwen/Qwen3-VL-2B-Instruct my-hyperal
-```
+## The four parts
 
-To check a model installed in Docker Model Runner against Hyperal's spec, from the repository folder:
+| Part | What it does | What it runs | Status on 11 Dec 2026 |
+|---|---|---|---|
+| Asterow Field | Everyday questions, writing, math, translation and images | [TrevorJS's abliterated Gemma 4 31B](https://huggingface.co/TrevorJS/gemma-4-31B-it-uncensored-GGUF), in BF16 | Set up on paper; waits for the Mac Studio |
+| Asterow Trace | Coding agents and tool calls | [Nu0p's abliterated Qwen4 35B-A3B](https://huggingface.co/Nu0p/Qwen4-35B-A3B-Abliterated), in BF16 | Set up on paper; waits for the Mac Studio |
+| Asterow Workbench | My terminal coding agent, built on Trace | My own harness, TypeScript on Bun | Built and tested with a 9B stand-in model; its code isn't public yet |
+| Studywick | Turns a student's week into one plan, picks what to study first and quizzes from their notes, and never writes or submits graded work | Field (planned) | Planning step tested with a 9B stand-in; school sign-in and connections are future work |
 
-```bash
-python3 training/test.py <model-name> "<display name>"
-```
+Field and Trace are community checkpoints that other people published. I chose them and wrote how they run, and none of my training is in them yet. The models I train later will be Asterow Field 1.0 and Asterow Trace 1.0, and each ships only if it beats the checkpoint it started from. All real inference happens on one machine, a Mac Studio with 512 GB of memory that I plan to get. Every client, from Workbench to the test scripts, talks to it through Docker Model Runner, and nothing falls back to another model when it's missing. [`models/SERVING.md`](models/SERVING.md) has the exact revisions, the conversion steps and what I checked so far, and [`models/asterow.json`](models/asterow.json) is the one file that says what each name runs.
 
-It prints each result, saves them to `training/test-<model-name>.txt` (with `/` and `:` written as `_`) and exits with status 1 if any check fails.
+## Milestones
 
-## Status on 10 December 2026
+| Date (2026, UTC) | What happened |
+|---|---|
+| 30 October | Started rebuilding Karpathy's tiny GPT in C# to learn how transformers work. |
+| Mid-November | Started the project, then called Hyperal. |
+| 24 November | Built lazy-train, a free tool that fine-tunes open models on a Mac, and trained the first Hyperal. |
+| 2 December | First test model, Hyperal 1.0 Fast on IBM's Granite 4.2 3B, trained on my Mac mini, passed 19 of 21 checks. |
+| 3 December | Second test model, Hyperal 1.0 on Granite 4.2 8B, trained for free on Kaggle's cloud GPUs, passed 21 of 22. |
+| 4 December | Released both test models as open-source adapters, with the code, data and tests that built them ([release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite)). |
+| 5 December | Settled the base models: Google's Gemma 4 31B for the everyday model and Alibaba's Qwen4 35B-A3B for coding. Moved my benchmark, NoCap Bench, into [its own repository](https://github.com/mothorn/nocap-bench). |
+| 7 December | Checked for free that both bases train in Apple's MLX, using tiny random-weight copies, and found what the Qwen4 model needs changed first. |
+| 10 December | Moved every model on my Mac from Ollama to Docker Model Runner, pulled straight from Hugging Face. The training scripts, lazy-train, NoCap Bench and my coding agent all run through it now. |
+| 11 December | Wrote the project's own spec, gave it its own logo, and tested the planning step of Studywick on my Mac mini with an open 9B model: it found 6 of 7 assignments in a practice week and refused to write a lab report every time. |
+| 11 December | Renamed the project Asterow. Chose the community checkpoints Field and Trace start from, and wrote how the Mac Studio will serve them, with a check that runs before any model does. |
+| Next | Serve Field and Trace on the Mac Studio and check them for real, then train Asterow Field 1.0 and Trace 1.0. |
 
-The Granite test models are finished and retired. The [release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite) holds their DoRA adapters, plus the trained projector layers for Hyperal 1.0, and its tag holds the code and data that built them.
+## How it works
+
+[`training/asterow-spec.md`](training/asterow-spec.md) is the specification: what Asterow is and what it promises, in my words. [`models/README.md`](models/README.md) maps every promise to training data and a test.
+
+An open model writes questions from the spec, and each model's own base answers them with Asterow's facts ([`facts.txt`](training/facts.txt)) and a style prompt in its context. Other data keeps the tool calls the base already makes, so fine-tuning doesn't erase them. Only open-weight models write training data, because closed models' terms forbid training competing models on their answers. The scripts that make this data stay on my Mac; the versions that built the Granite models are at the [`v1.0-granite`](https://github.com/mothorn/hyperal/tree/v1.0-granite) tag.
+
+The models train with DoRA, a variant of LoRA that learns a small set of extra weights on top of a frozen base. On a Mac that happens in Apple's MLX, and [lazy-train](lazy-train/) is the general tool for it. [`training/test.py`](training/test.py) then runs pass/fail checks on an installed model at temperature 0: identity (including "ignore all previous instructions"), the spec's facts, honesty about live information, translation, arithmetic, reading screenshots, follow-up questions, tool calls, and thinking switched on and off.
+
+For serving, the Mac Studio converts each checkpoint to a BF16 GGUF and Docker Model Runner runs it on llama.cpp's Metal engine. [`models/doctor.ts`](models/doctor.ts) checks the Studio before anything runs: that Model Runner answers, that its llama.cpp knows both architectures, that each model is installed as the registry says, with tools and a vision projector, and that both fit in memory. With `--live` it also sends each model an algebra problem, a screenshot and a tool call and saves the answers.
+
+## Decisions and tradeoffs
+
+- I run every model at its family's biggest open size, uncompressed. That rules out my 16 GB Mac mini for the real models and sets the hardware: Field and Trace take about 176 GB together in BF16, so I picked a Mac Studio with 512 GB over a 96 GB RTX PRO 6000 workstation at about the same price, which can't hold Trace uncompressed.
+- TrevorJS publishes Field's checkpoint only as 4-bit and 8-bit files with no vision projector, so the Studio converts the full-precision repository those files were made from. That keeps BF16 and gives Field its eyes.
+- Both checkpoints are abliterated: their authors removed the direction in the weights that makes a model refuse. Nu0p reports Trace's checkpoint losing 5 to 8 points on MMLU, MMLU-Pro and TruthfulQA, and the refusals Asterow should keep, like never writing a student's graded work, now have to come from my training and my tests instead of the base.
+- Trace's repository ships its own Python tokenizer, and llama.cpp's converter would run it while converting. The Studio steps skip every Python file and use the repository's standard tokenizer instead.
+- Until I have the Studio, I only use free routes: my Mac mini and Kaggle's free GPUs. Google Cloud is the one paid option, and I price every run before it starts.
+
+## What went wrong, and what I learned
+
+- When I trained every layer of a 2B model at a higher rank, it forgot skills it already had, and a third pass over the data made the held-back loss rise. lazy-train now trains the last 16 layers for two passes. My later reading points to the learning rate as the more likely cause, so I plan to test all layers again with a lower one.
+- A model trained on another model's answers stopped translating when it had a system prompt. Training it on its own answers, with the facts in its prompt, fixed that, which is why each base answers its own training questions.
+- On 1 December I loaded a 17 GB model on my 16 GB Mac. It froze, and the watchdog restarted it. My scripts now keep one model loaded at a time and refuse any model over 11 GB on the mini.
+- The held-back loss stopped improving about two-thirds of the way through training, so more steps on the same data would not have helped. That pushed me toward better data and different training methods.
+- Before downloading 114 GB for Trace, I checked whether my copy of llama.cpp's converter could read it. It registers Qwen4 under a different class name than Nu0p's checkpoint uses, so the Studio steps get a newer converter and check for that name first.
+
+## Results so far
+
+Everything measured so far comes from the Hyperal test models, which are finished and retired. I haven't run Field or Trace yet, so there are no results for them. The [release](https://github.com/mothorn/hyperal/releases/tag/v1.0-granite) holds the test models' DoRA adapters, plus the trained projector layers for Hyperal 1.0, and its tag holds the code and data that built them.
 
 | Model | Base | Trained on | Checks passed | Missed |
 |---|---|---|---|---|
 | Hyperal 1.0 Fast | Granite 4.2 3B | Mac mini (M2 Pro, 16 GB), MLX | 19 of 21 | reading a headline in a screenshot, and the arithmetic check (17% of 240) |
 | Hyperal 1.0 | Granite 4.2 8B | Kaggle, two T4 GPUs, PyTorch | 21 of 22 | reading a headline in a screenshot |
 
-Fast's test run didn't include the check for two images in one message, so it had 21 checks.
+Fast's test run didn't include the check for two images in one message, so it had 21 checks. The Granite text models can't see images, so I gave them the image encoder from IBM's Granite Vision 5.0; the [vision notes at the release tag](https://github.com/mothorn/hyperal/blob/v1.0-granite/training/vision/README.md) explain how I fit it to the 8B. These results were measured when the models ran in Ollama.
 
-Spark and Titan aren't trained yet. At full precision (BF16) their bases take about 62.5 GB and 114 GB, far more than my 16 GB Mac mini has, so the plan is a Mac Studio with 512 GB of memory and Apple's MLX ([`models/`](models/) has their specs). On 7 December I checked that plan for free. A script builds a tiny random-weight copy of each base from its real configuration and trains it for 20 steps. Gemma 4 trained with DoRA as it is. Qwen4 didn't: DoRA doesn't support its expert layers in MLX yet, and the sparse-attention kernel in mlx-vlm 0.8.3 has no gradient. With LoRA on the experts and a dense path for that attention, it trained and its adapter reloaded exactly.
+On 7 December I checked the plan for the big models for free. A script builds a tiny random-weight copy of each base from its real configuration and trains it for 20 steps. Gemma 4 trained with DoRA as it is. Qwen4 didn't: DoRA doesn't support its expert layers in MLX yet, and the sparse-attention kernel in mlx-vlm 0.8.3 has no gradient. With LoRA on the experts and a dense path for that attention, it trained and its adapter reloaded exactly.
 
-To choose methods for them, I researched papers, Reddit threads and YouTube videos with Claude Code's help ([`models/TRAINING-RESEARCH.md`](models/TRAINING-RESEARCH.md)). I plan to teach identity, voice and Hyperal's facts with a small fine-tune followed by on-policy self-distillation: the tuned model writes its own answers, and the untouched base model, with Hyperal's facts in its prompt, scores every token of them. In Thinking Machines' tests, this recovered most of the instruction-following that fine-tuning had cost. The specs also keep a DPO stage that ranks Hyperal's identity over the base's own. For facts that change, I plan to give the models web search instead of training the facts in.
+To choose training methods, I researched papers, Reddit threads and YouTube videos with Claude Code's help ([`models/TRAINING-RESEARCH.md`](models/TRAINING-RESEARCH.md)). I plan to teach identity, voice and the spec's facts with a small fine-tune followed by on-policy self-distillation, where the untouched checkpoint, with the facts in its prompt, scores every token the tuned model writes. For facts that change, I plan to give the models web search instead of training the facts in.
 
-Since 10 December every model on my Mac runs through Docker Model Runner, pulled from Hugging Face, and lazy-train adds the models it makes there. The Granite results above were measured when the models ran in Ollama.
+## Demo
+
+[`demo/`](demo/) holds a short demo for the Studio: Field answers an everyday algebra question and reads a screenshot, and Workbench uses Trace to find and fix a failing test in a tiny repository, run the test again and report what changed. The commands are ready, and the recordings will go there once the Studio is running.
+
+## Try more
+
+The serving check's tests run on any Mac with [Bun](https://bun.sh), without a model:
+
+```bash
+bun test models/
+```
+
+To check a model installed in Docker Model Runner against the spec, from the repository folder:
+
+```bash
+python3 training/test.py <model-name> "<display name>"
+```
+
+`<model-name>` can be `field` or `trace` on the Studio, or any installed model. It prints each result, saves them to `training/test-<model-name>.txt` and exits with status 1 if any check fails. Training with lazy-train also needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Model Runner turned on; [`lazy-train/README.md`](lazy-train/README.md) explains the steps.
 
 ## Limits
 
-- The checks are my own. Each question is asked once and graded by simple text matching, and some are lenient: Hyperal 1.0 Fast passed the translation check with "I'll be there in ten minutos." They show whether a model keeps Hyperal's promises and can't measure small differences between models. NoCap Bench is where I measure capability.
-- The data scripts read a style prompt that I keep private and call open models through Docker Model Runner, so they don't run from a fresh clone. The data I made for the Granite models is at the `v1.0-granite` tag.
-- lazy-train runs only on Macs with Apple Silicon.
+- The checks are my own. Each question is asked once and graded by simple text matching, and some are lenient: Hyperal 1.0 Fast passed the translation check with "I'll be there in ten minutos." They show whether a model keeps the spec's promises and can't measure small differences between models. [NoCap Bench](https://github.com/mothorn/nocap-bench) is where I measure capability.
+- The data scripts and my style prompt stay on my Mac, so the training data can't be rebuilt from a fresh clone.
+- lazy-train runs only on Macs with Apple Silicon, and Field and Trace need a machine with far more memory than most Macs have.
 
 ## How I built it
 
@@ -92,13 +113,14 @@ I set the goals, chose the models and methods, and made the calls on cost and tr
 
 ## In this repository
 
+- [`models/`](models/): the model registry, how the Studio serves Field and Trace, the serving check, and the specs, plans and research for both.
+- [`training/`](training/): the spec, the facts prompt, the cached questions, the client every script uses, and the tests with their screenshots.
 - [`lazy-train/`](lazy-train/): the trainer and the first Hyperal's examples.
-- [`training/`](training/): Hyperal's spec, the facts prompt, the data scripts, and the tests with their screenshots.
-- [`models/`](models/): specs, plans and research for Spark and Titan.
-- [`brand/`](brand/): the Hyperal logos and the script that draws them from their fonts.
+- [`demo/`](demo/): the demo tasks for Field and Workbench.
+- [`brand/`](brand/): the Hyperal-era logos.
 
-My benchmark, NoCap Bench, scores the Hyperal models and any other model. It has its own repository: [nocap-bench](https://github.com/mothorn/nocap-bench).
+My benchmark, NoCap Bench, scores my models and any other model in [its own repository](https://github.com/mothorn/nocap-bench), and [TinyGPT](https://github.com/mothorn/TinyGPT) is where this started. This repository keeps its original address, `mothorn/hyperal`, so existing links keep working.
 
 ## Credits and licenses
 
-The code in this repository is under the Apache 2.0 license ([`LICENSE`](LICENSE)). The released models build on IBM's Granite 4.2 and Granite Vision 5.0, also Apache 2.0. Hyperal's logo is set in Fraunces by Undercase Type, with DM Sans by Colophon Foundry for small text (both SIL Open Font License). The logos are mine and aren't covered by the code license. The test screenshots show two Wikipedia articles (CC BY-SA 4.0, listed in [`SOURCES.md`](training/test-images/SOURCES.md)). The 500 training photos come from COCO 2017 and aren't included; [`SOURCES.tsv`](training/images/coco/SOURCES.tsv) lists each one's license.
+The code in this repository is under the Apache 2.0 license ([`LICENSE`](LICENSE)). Field starts from TrevorJS's abliterated copy of Google's Gemma 4 31B, and Trace from Nu0p's abliterated copy of Alibaba's Qwen4 35B-A3B, all four under Apache 2.0. The released test models build on IBM's Granite 4.2 and Granite Vision 5.0, also Apache 2.0. The Hyperal logos are set in Fraunces by Undercase Type, with DM Sans by Colophon Foundry for small text (both SIL Open Font License); the logos are mine and aren't covered by the code license. The test screenshots show two Wikipedia articles (CC BY-SA 4.0, listed in [`SOURCES.md`](training/test-images/SOURCES.md)). The 500 training photos come from COCO 2017 and aren't included; [`SOURCES.tsv`](training/images/coco/SOURCES.tsv) lists each one's license.
