@@ -10,7 +10,7 @@ import type { CommandRecord, Ledger, TurnReport } from '../src/types.ts'
 const made: string[] = []
 
 function tmp(name: string): string {
-  const dir = mkdtempSync(join(tmpdir(), `hyperal-${name}-`))
+  const dir = mkdtempSync(join(tmpdir(), `asterow-${name}-`))
   made.push(dir)
   return dir
 }

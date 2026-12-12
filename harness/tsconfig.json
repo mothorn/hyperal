@@ -14,5 +14,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "scripts", "bin/hyperal"]
+  "include": ["src", "test", "scripts", "bin/asterow", "bin/hyperal"]
 }

@@ -2,8 +2,10 @@ import { ProviderError } from '../types.ts'
 import type { ModelInfo, ModelSummary } from '../types.ts'
 import { candidates, DEFAULT_ALIAS, lookup, type Registry, type RegistryModel } from './registry.ts'
 
-// Asterow's own models, and those named before the rename.
-const OWN = ['asterow-', 'hyperal-']
+// An Asterow model is named asterow-<name>-<number> (asterow-coda-1.0:135b, asterow-fast-1.0), whatever its tag or
+// where it was pulled from. Models named hyperal- before the rename still count, and so does every ID the registry lists.
+const ASTEROW = /^asterow-[a-z0-9]+(?:-[a-z0-9]+)*-\d+(?:\.\d+)*$/
+const HYPERAL = /^hyperal-/
 
 // Docker Model Runner stores hf.co/Org/Repo as huggingface.co/org/repo, keeps Docker Hub models under ai/, reads a name
 // with no tag as ":latest", and matches names without regard to case.
@@ -18,7 +20,10 @@ export function canonical(name: string): string {
 }
 
 const base = (name: string) => name.slice(name.lastIndexOf('/') + 1)
-export const own = (name: string) => OWN.some((prefix) => base(name).startsWith(prefix))
+const plainName = (name: string) => (base(name.trim()).split(':')[0] ?? '')
+export const isAsterowName = (name: string): boolean => ASTEROW.test(plainName(name))
+export const listedIn = (registry: Registry | null, name: string): boolean => registry !== null && registry.models.some((model) => candidates(model).some((id) => canonical(id) === canonical(name)))
+export const own = (name: string, registry: Registry | null = null): boolean => isAsterowName(name) || HYPERAL.test(plainName(name)) || listedIn(registry, name)
 
 export function findModel<T extends { name: string }>(installed: T[], name: string): T | undefined {
   return installed.find((m) => canonical(m.name) === canonical(name))
@@ -55,7 +60,7 @@ export function chooseModel(input: { requested: string | null; registry: Registr
       throw new ProviderError(
         'model-not-found',
         `${entry.name} (${entry.runtimeId}) isn't installed on Docker Model Runner${where}${requested ? '' : ', and Workbench uses it unless another model is named'}.`,
-        `Run "asterow doctor" to see what is installed, or pass --model with an installed name.`,
+        `Run "asterow doctor" to see what is installed, or pass --model with an installed name.${detected(installed, registry)}`,
       )
     }
     const asked = findModel(installed, wanted)
@@ -63,13 +68,19 @@ export function chooseModel(input: { requested: string | null; registry: Registr
     return { name: asked.name, standIn: !own(asked.name), entry: null }
   }
   const ours = installed.filter((m) => own(m.name))
-  const coder = ours.find((m) => /titan|trace/.test(base(m.name))) ?? ours[0]
+  const coder = ours.find((m) => /coda|trace|titan/.test(base(m.name))) ?? ours[0]
   if (coder) return { name: coder.name, standIn: false, entry: null }
   throw new ProviderError('model-not-found', `No model was named and no Asterow model is installed${where}.`, 'Pass --model with an installed name, or run "asterow doctor".')
 }
 
-export function visibleModels(installed: ModelSummary[]): ModelSummary[] {
-  const ours = installed.filter((m) => own(m.name))
+// The Asterow models already installed, named for the hint of a missing-model error. Nothing is picked for the user.
+function detected(installed: ModelSummary[], registry: Registry | null): string {
+  const ours = installed.filter((m) => isAsterowName(m.name) && !listedIn(registry, m.name)).map((m) => m.name)
+  return ours.length ? ` Installed Asterow models: ${ours.join(', ')}; run one with --model ${ours[0]}.` : ''
+}
+
+export function visibleModels(installed: ModelSummary[], registry: Registry | null = null): ModelSummary[] {
+  const ours = installed.filter((m) => own(m.name, registry))
   return ours.length ? ours : installed
 }
 
@@ -116,13 +127,13 @@ export function requireTools(info: ModelInfo): void {
   )
 }
 
-// The name a model goes by: its registry name (Asterow Trace), or for an own model the registry doesn't list, its brand
-// and words (asterow-field-1.0 is Asterow Field 1.0, an older hyperal-spark-1.0 is Hyperal Spark 1.0).
+// The name a model goes by: its registry name (Asterow Coda), or for an own model the registry doesn't list, its brand
+// and words (asterow-fast-1.0 is Asterow Fast 1.0, an older hyperal-spark-1.0 is Hyperal Spark 1.0).
 export function modelLabel(name: string, entry: RegistryModel | null = null): string {
   if (entry) return entry.name
-  if (!own(name)) return name
-  const prefix = OWN.find((start) => base(name).startsWith(start))!
-  const words = (base(name).slice(prefix.length).split(':')[0] ?? '').split('-').filter(Boolean)
-  const brand = prefix === 'asterow-' ? 'Asterow' : 'Hyperal'
+  const plain = plainName(name)
+  const brand = isAsterowName(name) ? 'Asterow' : HYPERAL.test(plain) ? 'Hyperal' : null
+  if (brand === null) return name
+  const words = plain.slice('asterow-'.length).split('-').filter(Boolean)
   return [brand, ...words.map((w) => w.charAt(0).toUpperCase() + w.slice(1))].join(' ')
 }

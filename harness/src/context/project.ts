@@ -40,7 +40,7 @@ export function clearedStub(e: ToolEntry): string {
 
 export function entryMessage(e: MessageEntry, cleared: ReadonlySet<string>): ChatMessage {
   if (e.type === 'user') return { role: 'user', content: e.text }
-  if (e.type === 'tool') return { role: 'tool', content: cleared.has(e.id) ? clearedStub(e) : e.content, tool_name: e.name, tool_call_id: e.callId }
+  if (e.type === 'tool') return { role: 'tool', content: cleared.has(e.id) ? clearedStub(e) : (e.ephemeral ?? e.content), tool_name: e.name, tool_call_id: e.callId }
   return e.toolCalls.length ? { role: 'assistant', content: e.text, tool_calls: e.toolCalls } : { role: 'assistant', content: e.text }
 }
 

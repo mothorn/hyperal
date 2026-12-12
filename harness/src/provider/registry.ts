@@ -1,4 +1,4 @@
-// Asterow's model registry, models/asterow.json at the project root: the aliases field and trace, the exact Docker Model
+// Asterow's model registry, models/asterow.json at the project root: the aliases verse and coda, the exact Docker Model
 // Runner ID each runs, the ID of the model trained later, and the older names that still mean it. It is runtime data,
 // read when Workbench starts, so a new model or ID is a change to that file and not to this code.
 import { existsSync, readFileSync } from 'node:fs'
@@ -19,8 +19,8 @@ export interface Registry {
   models: RegistryModel[]
 }
 
-// Workbench's own model, used when nothing else is asked for.
-export const DEFAULT_ALIAS = 'trace'
+// Workbench's own model, Asterow Coda, used when nothing else is asked for.
+export const DEFAULT_ALIAS = 'coda'
 
 // The registry beside the harness in this repository, unless the config or ASTEROW_REGISTRY names another.
 export function registryPath(configured: string | null | undefined, env: Record<string, string | undefined> = process.env): string {

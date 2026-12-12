@@ -81,14 +81,14 @@ interface Rig {
 }
 
 async function go(script: FixtureScript | ((req: ChatRequest, index: number) => FixtureStep), rig: Rig = {}, text = 'do it', signal = new AbortController().signal) {
-  const ws = mkdtempSync(join(tmpdir(), 'hyperal-loop-'))
-  const home = mkdtempSync(join(tmpdir(), 'hyperal-loop-home-'))
+  const ws = mkdtempSync(join(tmpdir(), 'asterow-loop-'))
+  const home = mkdtempSync(join(tmpdir(), 'asterow-loop-home-'))
   made.push(ws, home)
   for (const [name, body] of Object.entries(rig.files ?? {})) writeFileSync(join(ws, name), body)
-  const config: Config = { ...defaultConfig({ HYPERAL_HOME: home }), sandbox: false, mode: 'auto', retryBaseMs: 1, ...rig.config }
+  const config: Config = { ...defaultConfig({ ASTEROW_HOME: home }), sandbox: false, mode: 'auto', retryBaseMs: 1, ...rig.config }
   const provider = createFixtureProvider(script)
   const tools = new Map([readTool, globTool, grepTool, editTool, writeTool, todoTool, checkTool(), ...(rig.extra ?? [])].map((tool) => [tool.schema.name, tool] as const))
-  const conn: Connection = { config, provider, model: 'test-model', standIn: false, entry: null, tools, schemas: [...tools.values()].map((tool) => tool.schema) }
+  const conn: Connection = { config, provider, model: 'test-model', standIn: false, entry: null, tools, schemas: [...tools.values()].map((tool) => tool.schema), web: null }
   const events: LoopEvent[] = []
   const opened = await openSession(conn, {
     cwd: ws,
@@ -375,9 +375,9 @@ test('ISC-125: a context-overflow error triggers one compaction and one retry', 
 
 test('ISC-101: two folders never share a session id, even when both sessions start in the same millisecond', async () => {
   const { createSession, loadSession } = await import('../src/session/store.ts')
-  const home = mkdtempSync(join(tmpdir(), 'hyperal-ids-home-'))
-  const one = mkdtempSync(join(tmpdir(), 'hyperal-ids-one-'))
-  const two = mkdtempSync(join(tmpdir(), 'hyperal-ids-two-'))
+  const home = mkdtempSync(join(tmpdir(), 'asterow-ids-home-'))
+  const one = mkdtempSync(join(tmpdir(), 'asterow-ids-one-'))
+  const two = mkdtempSync(join(tmpdir(), 'asterow-ids-two-'))
   made.push(home, one, two)
   const real = Date.now
   Date.now = () => 1_800_000_000_000

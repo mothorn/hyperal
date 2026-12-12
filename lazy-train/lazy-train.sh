@@ -3,15 +3,17 @@
 #   Check a file:  zsh lazy-train.sh <examples.txt>
 #   Train:         zsh lazy-train.sh <examples.txt> <hugging-face-model> <new-name> [steps]
 #   Example:       zsh lazy-train.sh examples/hyperal.txt Qwen/Qwen3-VL-2B-Instruct my-hyperal
+#   New converter: zsh lazy-train.sh --update-converter   (llama.cpp's newest; sets up the tools first if they're missing)
 # Instructions: README.md. Works from any folder: it keeps its tools next to itself.
 set -euo pipefail
 
 HERE="${0:A:h}"
 PY="$HERE/.venv/bin/python"
 TOOLS="$HERE/.tools/llama.cpp"
-(( $# == 1 || $# == 3 || $# == 4 )) || { sed -n '2,6p' "${0:A}" | cut -c3-; exit 1; }
+(( $# == 1 || $# == 3 || $# == 4 )) || { sed -n '2,7p' "${0:A}" | cut -c3-; exit 1; }
+UPDATE=$([[ $# == 1 && $1 == --update-converter ]] && echo 1 || echo 0)
 TXT="${1:A}" MODEL="${2:-}" NAME="${3:-}" STEPS="${4:-}"
-[[ -f $TXT ]] || { echo "Can't find the examples file: $1"; exit 1; }
+(( UPDATE )) || [[ -f $TXT ]] || { echo "Can't find the examples file: $1"; exit 1; }
 [[ $(uname -m) == arm64 ]] || { echo "This needs a Mac with Apple Silicon (M1 or newer)."; exit 1; }
 UV=$(command -v uv || echo "$HERE/.tools/uv")
 if [[ ! -x $UV ]]; then
@@ -19,6 +21,66 @@ if [[ ! -x $UV ]]; then
   mkdir -p "$HERE/.tools"
   curl -fsSL https://github.com/astral-sh/uv/releases/latest/download/uv-aarch64-apple-darwin.tar.gz \
     | tar -xz -C "$HERE/.tools" --strip-components=1 uv-aarch64-apple-darwin/uv
+fi
+
+tools() {  # $1 = 1: replace llama.cpp's converter with the newest even if there is one
+  local fresh=0 new="$HERE/.tools/llama.cpp.new"
+  if (( $1 )) || [[ ! -f $TOOLS/convert_hf_to_gguf.py ]]; then
+    echo "== Getting llama.cpp's newest converter"
+    rm -rf "${new:?}" "$new.tar.gz"
+    mkdir -p "$new"
+    { curl -fsSL https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/heads/master -o "$new.tar.gz" \
+      && tar -xzf "$new.tar.gz" -C "$new" --strip-components=1 \
+        llama.cpp-master/convert_hf_to_gguf.py llama.cpp-master/gguf-py llama.cpp-master/conversion; } \
+      || { rm -rf "${new:?}" "$new.tar.gz"; echo "Couldn't download llama.cpp's converter. Check the internet connection and try again."; exit 1; }
+    "$UV" run -q --no-project --python 3.13 python -c 'import sys, tarfile; print(tarfile.open(sys.argv[1]).pax_headers.get("comment", "unknown"))' \
+      "$new.tar.gz" > "$new/COMMIT"
+    rm -f "$new.tar.gz"
+    rm -rf "${TOOLS:?}"
+    mv "$new" "$TOOLS"
+    echo "   llama.cpp commit $(<"$TOOLS/COMMIT")"
+    fresh=1
+  fi
+  if ! "$PY" -c 'import mlx_lm, torch, gguf, sentencepiece' 2>/dev/null; then
+    echo "== One-time setup: training tools (about 1 GB, a few minutes)"
+    "$UV" venv -q --clear --python 3.13 "$HERE/.venv"
+    "$UV" pip install -q --python "$PY" mlx-lm torch sentencepiece protobuf "$TOOLS/gguf-py"
+  elif (( fresh )); then  # keeps every other package, so hand-added ones survive
+    "$UV" pip install -q --python "$PY" --reinstall-package gguf "$TOOLS/gguf-py"
+  fi
+  # The converter loads some tokenizers with trust_remote_code=True, which runs a model repository's own .py files. This
+  # wrapper turns that off and keeps Hugging Face offline, so a tokenizer that needs repository code fails instead.
+  cat > "$HERE/.tools/convert.py" <<'CONVERT'
+import json, os, runpy, sys
+from pathlib import Path
+os.environ["HF_HUB_OFFLINE"] = "1"
+tools = Path(__file__).resolve().parent / "llama.cpp"
+sys.path[:0] = [str(tools), str(tools / "gguf-py")]
+import transformers
+for name in ("AutoConfig", "AutoTokenizer", "AutoProcessor", "AutoImageProcessor", "AutoFeatureExtractor", "AutoVideoProcessor"):
+    try: auto = getattr(transformers, name); load = auto.from_pretrained.__func__
+    except Exception:
+        if name in ("AutoConfig", "AutoTokenizer"): sys.exit(f"Couldn't turn off repository code in transformers.{name}, so nothing was converted.")
+        continue
+    auto.from_pretrained = classmethod(lambda cls, *a, _load=load, **k: _load(cls, *a, **{**k, "trust_remote_code": False}))
+from conversion import ModelBase
+original = ModelBase.load_hparams
+def load_hparams(dir_model, *args, **kwargs):  # newer transformers drop some older config keys (Pythia's rotary_pct): fill them back in
+    config = original(dir_model, *args, **kwargs)
+    raw = Path(dir_model) / "config.json"
+    if isinstance(config, dict) and raw.exists():
+        for key, value in json.loads(raw.read_text()).items(): config.setdefault(key, value)
+    return config
+ModelBase.load_hparams = staticmethod(load_hparams)
+sys.argv = [str(tools / "convert_hf_to_gguf.py")] + sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+CONVERT
+}
+
+if (( UPDATE )); then
+  tools 1
+  echo "The newest converter is in $TOOLS. Run it with: $PY $HERE/.tools/convert.py <model folder> --outtype bf16 --outfile <file.gguf>"
+  exit 0
 fi
 
 parse() {  # writes $1/train.jsonl and $1/valid.jsonl; prints "<train count> <held-back count>"
@@ -83,17 +145,7 @@ HOST="${MODEL_RUNNER_HOST:-http://127.0.0.1:12434}"; [[ $HOST == http* ]] || HOS
 { [[ $("$DOCKER" model status 2>&1) == *"is running"* ]] && curl -s -m 5 -o /dev/null "$HOST/models"; } \
   || { echo "Docker Model Runner isn't running. Open Docker Desktop, then run: docker desktop enable model-runner --tcp=12434"; exit 1; }
 
-if ! "$PY" -c 'import mlx_lm, torch, gguf, sentencepiece' 2>/dev/null || [[ ! -f $TOOLS/convert_hf_to_gguf.py ]]; then
-  echo "== One-time setup: training tools (about 1 GB, a few minutes)"
-  if [[ ! -f $TOOLS/convert_hf_to_gguf.py ]]; then
-    rm -rf "${TOOLS:?}"
-    mkdir -p "$TOOLS"
-    curl -fsSL https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/heads/master | tar -xz -C "$TOOLS" \
-      --strip-components=1 llama.cpp-master/convert_hf_to_gguf.py llama.cpp-master/gguf-py llama.cpp-master/conversion
-  fi
-  "$UV" venv -q --clear --python 3.13 "$HERE/.venv"
-  "$UV" pip install -q --python "$PY" mlx-lm torch sentencepiece protobuf "$TOOLS/gguf-py"
-fi
+tools 0
 
 RUN="$HERE/runs/$NAME"
 rm -rf "${RUN:?}"
@@ -108,7 +160,7 @@ model, run, tools, n_train, n_valid, steps = sys.argv[1], Path(sys.argv[2]), sys
 here, GB = run.parent.parent, 1e9
 def fail(msg): print(msg, file=sys.stderr); sys.exit(1)
 def say(msg): print(msg, file=sys.stderr)
-ALLOW = ["*.json", "model*.safetensors", "*.py", "tokenizer.model", "*.tiktoken", "tiktoken.model", "*.txt", "*.jsonl", "*.jinja"]
+ALLOW = ["*.json", "model*.safetensors", "tokenizer.model", "*.tiktoken", "tiktoken.model", "*.txt", "*.jsonl", "*.jinja"]  # no *.py: a repository's own code never runs
 LOGIN = ("open https://huggingface.co/{} in a browser, accept its license, then run: "
          + shlex.quote(sys.executable) + " -m huggingface_hub.cli.hf auth login")
 
@@ -159,7 +211,7 @@ from mlx_lm.utils import _get_classes, load_config
 try:
     _get_classes(load_config(path))
 except Exception as e:
-    fail(f"MLX can't train '{model_type}' models yet ({e}). Get the newest tools with: rm -rf {here}/.venv {here}/.tools "
+    fail(f"MLX can't train '{model_type}' models yet ({e}). Get the newest tools with: rm -rf {here}/.venv "
          "then run this again. If that doesn't help, pick another model.")
 import subprocess
 check = subprocess.run([sys.executable, "-c", "import json, sys; sys.path.insert(0, sys.argv[1]); "
@@ -170,16 +222,16 @@ last = (check.stdout.strip().splitlines() or [""])[-1].split()
 arch = last[0] if last else cfg.get("architectures", ["?"])[0]
 vision = len(last) > 1 and last[1] == "True" and bool(cfg.get("vision_config"))  # its image part gets converted separately
 if check.returncode == 3:
-    fail(f"llama.cpp can't convert {arch} models yet. Get the newest tools with: rm -rf {here}/.venv {here}/.tools "
+    fail(f"llama.cpp can't convert {arch} models yet. Get its newest converter with: zsh {here}/lazy-train.sh --update-converter "
          "then run this again. If that doesn't help, pick another model.")
 if check.returncode != 0:
     fail(f"llama.cpp couldn't read {model}'s config: {(check.stderr.strip().splitlines() or ['unknown error'])[-1]}")
 
 from transformers import AutoTokenizer
 try:
-    tok = AutoTokenizer.from_pretrained(path)
+    tok = AutoTokenizer.from_pretrained(path, trust_remote_code=False)
 except Exception as e:
-    fail(f"Couldn't load {model}'s tokenizer: {e}")
+    fail(f"Couldn't load {model}'s tokenizer without running the repository's own code, which this never does: {e}")
 data = {n: [json.loads(l)["messages"] for l in open(run / f"data/{n}.jsonl")] for n in ("train", "valid")}
 def write(rows):
     for n, items in rows.items():
@@ -419,26 +471,9 @@ elif (( rc != 0 )); then
 fi
 
 echo "== Converting it for Docker Model Runner"
-cat > "$RUN/convert.py" <<'CONVERT'
-import json, runpy, sys
-from pathlib import Path
-tools = sys.argv.pop(1)
-sys.path.insert(0, tools)
-from conversion import ModelBase
-original = ModelBase.load_hparams
-def load_hparams(dir_model, *args, **kwargs):  # newer transformers drop some older config keys (Pythia's rotary_pct): fill them back in
-    config = original(dir_model, *args, **kwargs)
-    raw = Path(dir_model) / "config.json"
-    if isinstance(config, dict) and raw.exists():
-        for key, value in json.loads(raw.read_text()).items(): config.setdefault(key, value)
-    return config
-ModelBase.load_hparams = staticmethod(load_hparams)
-sys.argv = [f"{tools}/convert_hf_to_gguf.py"] + sys.argv[1:]
-runpy.run_path(sys.argv[0], run_name="__main__")
-CONVERT
-"$PY" "$RUN/convert.py" "$TOOLS" "$RUN/merged" --outtype "$OUTTYPE" --outfile "$RUN/model.gguf" > "$RUN/convert.log" 2>&1 \
+"$PY" "$HERE/.tools/convert.py" "$RUN/merged" --outtype "$OUTTYPE" --outfile "$RUN/model.gguf" > "$RUN/convert.log" 2>&1 \
   || { tail -20 "$RUN/convert.log"; echo "llama.cpp couldn't convert it (details above, and in runs/$NAME/convert.log)."; exit 1; }
-if [[ -n $VISION ]] && ! "$PY" "$RUN/convert.py" "$TOOLS" "$MODEL_PATH" --mmproj --outtype f16 --outfile "$RUN/mmproj.gguf" \
+if [[ -n $VISION ]] && ! "$PY" "$HERE/.tools/convert.py" "$MODEL_PATH" --mmproj --outtype f16 --outfile "$RUN/mmproj.gguf" \
   > "$RUN/mmproj.log" 2>&1; then
   echo "Couldn't keep its image support (details in runs/$NAME/mmproj.log), so the new model is text-only."
   rm -f "$RUN/mmproj.gguf"
@@ -451,7 +486,7 @@ if [[ -n $TEMPLATE ]]; then PACKAGE+=(--chat-template "$TEMPLATE"); fi
 "$DOCKER" model package $PACKAGE "$NAME" > "$RUN/package.log" 2>&1 \
   || { tail -5 "$RUN/package.log"; echo "Docker Model Runner couldn't add it. Update Docker Desktop and try again."; exit 1; }
 SEES=$([[ -f $RUN/mmproj.gguf ]] && echo 1 || true)
-rm -f "$RUN/model.gguf" "$RUN/mmproj.gguf" "$RUN/chat_template.jinja" "$RUN/plan.env" "$RUN/convert.py"
+rm -f "$RUN/model.gguf" "$RUN/mmproj.gguf" "$RUN/chat_template.jinja" "$RUN/plan.env"
 
 echo "== Done. Your model is \"$NAME\" in Docker Model Runner ($CONTEXT-token context). Chat with it:  docker model run $NAME"
 if [[ -n $SEES ]]; then

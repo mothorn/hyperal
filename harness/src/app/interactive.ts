@@ -5,6 +5,7 @@ import { dirname } from 'node:path'
 import { forceRelief, runTurn } from '../agent/loop.ts'
 import { projectMessages } from '../context/project.ts'
 import { canonical, visibleModels } from '../provider/models.ts'
+import { registryFor } from '../provider/registry.ts'
 import { createCheckpointStore } from '../session/checkpoint.ts'
 import { historyFile, loadHistory, saveHistory } from '../session/history.ts'
 import { listSessions } from '../session/store.ts'
@@ -99,11 +100,13 @@ function createCore(opts: InteractiveOptions, conn: Connection, ui: Renderer, ap
     },
     sessions: () => listSessions(home(), opts.cwd).filter((meta) => meta.id !== core.opened?.store.id && meta.prompts > 0),
     async installedModels() {
-      return visibleModels(await core.conn.provider.listModels()).map((model) => model.name)
+      return visibleModels(await core.conn.provider.listModels(), registryFor(core.conn.config)).map((model) => model.name)
     },
     async switchModel(name) {
       try {
-        core.conn = await connect({ ...core.conn.config, model: name })
+        const next = await connect({ ...core.conn.config, model: name })
+        await core.conn.web?.close()
+        core.conn = next
         core.opened = null
         core.unfinished = null
         note(`Switched to ${core.conn.model}. This starts a new session.`)
@@ -117,7 +120,9 @@ function createCore(opts: InteractiveOptions, conn: Connection, ui: Renderer, ap
       const meta = listSessions(home(), opts.cwd).find((entry) => entry.id === id)
       if (meta && canonical(meta.model) !== canonical(core.conn.model) && !opts.config.model) {
         try {
-          core.conn = await connect({ ...core.conn.config, model: meta.model })
+          const next = await connect({ ...core.conn.config, model: meta.model })
+          await core.conn.web?.close()
+          core.conn = next
         } catch (error) {
           note(`Session ${id} was started on ${meta.model}, which can't be used now: ${error instanceof Error ? error.message : String(error)}`, 'warn')
           return false
@@ -141,7 +146,7 @@ function createCore(opts: InteractiveOptions, conn: Connection, ui: Renderer, ap
     setMode(mode) {
       if (core.opened) core.opened.deps.policy.mode = mode
       core.conn.config.mode = mode
-      write(ui.startLine({ model: core.conn.model, workspace: opts.cwd, mode, sandbox: core.conn.config.sandbox, network: core.conn.config.network }))
+      write(ui.startLine({ model: core.conn.model, workspace: opts.cwd, mode, sandbox: core.conn.config.sandbox, network: core.conn.config.network, webSearch: core.conn.web !== null }))
     },
     actions(extra) {
       return {
@@ -315,6 +320,7 @@ async function runPiped(opts: InteractiveOptions): Promise<number> {
     }
   }
   input.close()
+  await core.conn.web?.close()
   return 0
 }
 
@@ -892,6 +898,7 @@ async function runTerminal(opts: InteractiveOptions): Promise<number> {
   stdout.off('resize', onResize)
   process.off('SIGWINCH', onResize)
   restore()
+  await core.conn.web?.close()
   return 0
 }
 

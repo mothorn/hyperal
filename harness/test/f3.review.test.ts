@@ -18,13 +18,13 @@ import type { ApprovalAnswer, Entry, FixtureScript, LoopEvent, Mode, PermissionR
 const status = await sandboxStatus()
 const sandboxed = status.available ? test : test.skip
 const SLOW = 30_000
-const BIN = resolve(import.meta.dir, '..', 'bin', 'hyperal')
+const BIN = resolve(import.meta.dir, '..', 'bin', 'asterow')
 
 const scratch: string[] = []
 const spawned: string[] = []
 
 function folder(name: string): string {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), `hyperal-review-${name}-`)))
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), `asterow-review-${name}-`)))
   scratch.push(dir)
   return dir
 }
@@ -39,7 +39,7 @@ afterEach(() => {
 let ws: string
 
 beforeAll(() => {
-  ws = realpathSync(mkdtempSync(join(tmpdir(), 'hyperal-review-ws-')))
+  ws = realpathSync(mkdtempSync(join(tmpdir(), 'asterow-review-ws-')))
   mkdirSync(join(ws, 'src'))
   writeFileSync(join(ws, 'src', 'a.ts'), 'export {}\n')
   writeFileSync(join(ws, 'src', '.env.local'), 'TOKEN=1\n')
@@ -156,7 +156,7 @@ test('ISC-78: safe reads next to the secret ones still run without asking', () =
 
 // ---------- the workspace ----------
 
-test('ISC-35: hyperal refuses to start in ~/.claude, a folder inside it, or a link that leads into it', () => {
+test('ISC-35: asterow refuses to start in ~/.claude, a folder inside it, or a link that leads into it', () => {
   const home = folder('home')
   mkdirSync(join(home, '.claude', 'LIFEOS', 'deep'), { recursive: true })
   mkdirSync(join(home, 'projects', 'app'), { recursive: true })
@@ -366,7 +366,7 @@ async function signalDuringCommand(signal: 'SIGHUP' | 'SIGTERM', interactive: bo
   const command = `echo $$ > ${pidFile}; exec ${needle.replace('sleep', '/bin/sleep')}`
   const fixture = fixtureFile([{ reply: { toolCalls: [{ name: 'bash', arguments: { command } }] } }, { reply: { text: 'Done.' } }])
   const args = interactive ? ['--no-sandbox', '--mode', 'auto'] : ['-p', 'run it', '--no-sandbox', '--mode', 'auto']
-  const env: Record<string, string | undefined> = { ...process.env, HYPERAL_HOME: home, HYPERAL_FIXTURE: fixture, NO_COLOR: '1' }
+  const env: Record<string, string | undefined> = { ...process.env, ASTEROW_HOME: home, ASTEROW_FIXTURE: fixture, NO_COLOR: '1' }
   const proc = Bun.spawn([BIN, ...args], { cwd: repo, env, stdin: interactive ? 'pipe' : 'ignore', stdout: 'pipe', stderr: 'pipe' })
   if (interactive) {
     ;(proc.stdin as { write(text: string): number; flush(): void }).write('run it\n')

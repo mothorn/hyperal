@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { diagnose, type Options, type Registry } from './doctor.ts'
+import { diagnose, isFive, loadsHere, type Options, type Registry } from './doctor.ts'
 
 const REPO = join(import.meta.dir, '..')
 const registry: Registry = JSON.parse(readFileSync(join(REPO, 'models/asterow.json'), 'utf8'))
@@ -55,6 +55,7 @@ function store(): string {
 const opts = (over: Partial<Options> = {}): Options => ({
   registry,
   host,
+  local: true,
   live: false,
   libPath: lib,
   store: store(),
@@ -76,12 +77,12 @@ describe('doctor', () => {
     models = []
     const r = await diagnose(opts({ host: 'http://127.0.0.1:1' }))
     expect(r.code).toBe(1)
-    expect(status(r.lines)).toMatchObject({ Endpoint: 'no', field: 'no', trace: 'no' })
+    expect(status(r.lines)).toMatchObject({ Endpoint: 'no', verse: 'no', coda: 'no' })
     expect(text(r.lines, 'Endpoint')).toContain('docker desktop enable model-runner --tcp=12434')
   })
 
   test('a remote endpoint that is down points at MODEL_RUNNER_HOST', async () => {
-    const r = await diagnose(opts({ host: 'http://192.0.2.1:12434', timeoutMs: 300 }))
+    const r = await diagnose(opts({ host: 'http://192.0.2.1:12434', local: false, timeoutMs: 300 }))
     expect(text(r.lines, 'Endpoint')).toContain('MODEL_RUNNER_HOST')
     expect(status(r.lines)['llama.cpp']).toBe('pending')
   })
@@ -99,36 +100,36 @@ describe('doctor', () => {
     models = [trace(), { id: 'sha256:ccc3', tags: ['huggingface.co/unsloth/qwen3.5-9b-gguf:Q4_K_M'], config: { format: 'gguf', size: '5.28GiB' } }]
     const r = await diagnose(opts())
     expect(r.code).toBe(1)
-    expect(status(r.lines).field).toBe('pending')
-    expect(text(r.lines, 'field')).toContain('models/SERVING.md')
+    expect(status(r.lines).verse).toBe('pending')
+    expect(text(r.lines, 'verse')).toContain('models/SERVING.md')
     expect(r.lines.some((l) => l.text.includes('qwen3.5'))).toBe(false)
   })
 
   test('an installed legacy hyperal- model is named, not used in its place', async () => {
     models = [field(), { ...trace(), id: 'sha256:ddd4', tags: ['hyperal-titan-1.0:135b'] }]
     const r = await diagnose(opts())
-    expect(status(r.lines).trace).toBe('pending')
-    expect(text(r.lines, 'trace')).toContain('hyperal-titan-1.0:135b is installed and still works by that name')
+    expect(status(r.lines).coda).toBe('pending')
+    expect(text(r.lines, 'coda')).toContain('hyperal-titan-1.0:135b is installed and still works by that name')
   })
 
   test('no projector means image input is blocked, with the missing piece named', async () => {
     models = [field({}, false), trace()]
     const r = await diagnose(opts())
-    expect(status(r.lines)['field vision']).toBe('no')
-    expect(text(r.lines, 'field vision')).toContain('mmproj')
+    expect(status(r.lines)['verse vision']).toBe('no')
+    expect(text(r.lines, 'verse vision')).toContain('mmproj')
   })
 
   test('a model with no baked context or the wrong precision fails with the fix', async () => {
     models = [field({ context_size: undefined }), trace({ quantization: 'Q8_0' })]
     const r = await diagnose(opts())
-    expect(text(r.lines, 'field')).toContain('docker model package --from asterow-field:31b-bf16 --context-size 16384')
-    expect(text(r.lines, 'trace')).toContain('not BF16')
+    expect(text(r.lines, 'verse')).toContain('docker model package --from asterow-field:31b-bf16 --context-size 16384')
+    expect(text(r.lines, 'coda')).toContain('not BF16')
   })
 
   test('a chat template without tools fails the tools line', async () => {
     models = [field(), trace({ gguf: { 'tokenizer.chat_template': '{{ messages }}' } })]
     const r = await diagnose(opts())
-    expect(status(r.lines)['trace tools']).toBe('no')
+    expect(status(r.lines)['coda tools']).toBe('no')
   })
 
   test("an older Docker build that doesn't know qwen4exp says so", async () => {
@@ -144,6 +145,58 @@ describe('doctor', () => {
     expect(text(r.lines, 'Memory')).toContain('iogpu.wired_limit_mb')
   })
 
+  test('disk too small for the models still to build fails, with the size each takes', async () => {
+    models = []
+    const r = await diagnose(opts({ freeDisk: 26.5e9 }))
+    expect(status(r.lines).Disk).toBe('no')
+    expect(text(r.lines, 'Disk')).toContain('building Asterow Verse and Asterow Coda takes about 525.3 GB')
+    expect(text(r.lines, 'Disk')).toContain('Free up space first')
+  })
+
+  test('disk counts only the models still to build', async () => {
+    models = [field()]
+    expect(status((await diagnose(opts({ freeDisk: 300e9 }))).lines).Disk).toBe('no')
+    const r = await diagnose(opts({ freeDisk: 400e9 }))
+    expect(status(r.lines).Disk).toBe('ok')
+    expect(text(r.lines, 'Disk')).toContain('building Asterow Coda takes about 337.5 GB')
+  })
+
+  test('disk with both models installed needs no build room', async () => {
+    models = [field(), trace()]
+    const r = await diagnose(opts({ freeDisk: 50e9 }))
+    expect(status(r.lines).Disk).toBe('ok')
+    expect(text(r.lines, 'Disk')).toContain('every model is installed')
+  })
+
+  test('disk with Model Runner down assumes both models still need building', async () => {
+    models = []
+    const r = await diagnose(opts({ host: 'http://127.0.0.1:1', freeDisk: 500e9 }))
+    expect(status(r.lines).Disk).toBe('no')
+  })
+
+  test('through a tunnel, memory, disk and llama.cpp wait for a run on the Studio', async () => {
+    models = [field(), trace()]
+    const r = await diagnose(opts({ local: false, totalMem: 16e9, freeDisk: 1e9 }))
+    expect(status(r.lines)).toMatchObject({ Endpoint: 'ok', verse: 'ok', coda: 'ok', 'llama.cpp': 'pending' })
+    expect(r.lines.some((l) => l.name === 'Memory' || l.name === 'Disk')).toBe(false)
+    models = [field(), trace({ gguf: { 'tokenizer.chat_template': '{{ messages }}' } })]
+    const far = await diagnose(opts({ local: false, store: mkdtempSync(join(dir, 'empty-')) }))
+    expect(status(far.lines)).toMatchObject({ 'verse tools': 'ok', 'coda tools': 'pending', 'coda vision': 'pending' })
+  })
+
+  test('an endpoint counts as this Mac unless it is another host or an ssh tunnel', async () => {
+    expect(await loadsHere('http://127.0.0.1:12434', () => 'p1\nccom.docker.backend\n')).toBe(true)
+    expect(await loadsHere('http://127.0.0.1:12435', () => 'p2\ncssh\n')).toBe(false)
+    expect(await loadsHere('http://localhost:12434', () => '')).toBe(true)
+    expect(await loadsHere('http://192.0.2.1:12434', () => 'p1\nccom.docker.backend\n')).toBe(false)
+    expect(await loadsHere('not a url', () => 'cssh\n')).toBe(true)
+  })
+
+  test('the algebra check takes 5 and only 5', () => {
+    for (const ok of ['5', 'x = 5', '5.0', '**5**', '5.']) expect(isFive(ok)).toBe(true)
+    for (const no of ['-5', '−5', '15', '5.5', 'x = 5 or 6', '', null]) expect(isFive(no)).toBe(false)
+  })
+
   test('--live records algebra, image and tool-call results per model', async () => {
     models = [field(), trace()]
     const seen: string[] = []
@@ -157,15 +210,15 @@ describe('doctor', () => {
     const r = await diagnose(opts({ live: true }))
     expect(r.code).toBe(0)
     expect(new Set(seen)).toEqual(new Set(['asterow-field:31b-bf16', 'asterow-trace:35b-a3b-bf16']))
-    expect(Object.keys((r.results as any).models)).toEqual(['field', 'trace'])
-    expect((r.results as any).models.trace.probes.map((p: any) => p.check)).toEqual(['algebra', 'image', 'tool call'])
+    expect(Object.keys((r.results as any).models)).toEqual(['verse', 'coda'])
+    expect((r.results as any).models.coda.probes.map((p: any) => p.check)).toEqual(['algebra', 'image', 'tool call'])
   })
 
   test('--live fails a tool call that comes back as plain text', async () => {
     models = [field(), trace()]
     reply = (body) => ({ choices: [{ message: { content: body.tools ? 'It is sunny in Paris.' : body.messages[0].content instanceof Array ? 'Ada Lovelace' : 'x = 5' } }] })
     const r = await diagnose(opts({ live: true }))
-    expect(status(r.lines)['trace tool call']).toBe('no')
-    expect(status(r.lines)['field algebra']).toBe('ok')
+    expect(status(r.lines)['coda tool call']).toBe('no')
+    expect(status(r.lines)['verse algebra']).toBe('ok')
   })
 })

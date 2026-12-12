@@ -118,7 +118,9 @@ function open(id: string, dir: string, cwd: string, list: Entry[]): SessionStore
     dir,
     cwd,
     append(entry) {
-      const data = Buffer.from(`${JSON.stringify(entry)}\n`)
+      // A tool entry's ephemeral text (web search excerpts) stays in memory for its turn and is never written.
+      const { ephemeral: _transient, ...saved } = entry as Entry & { ephemeral?: string }
+      const data = Buffer.from(`${JSON.stringify(saved)}\n`)
       const fd = openSync(file, 'a', 0o600)
       try {
         const was = fstatSync(fd).size

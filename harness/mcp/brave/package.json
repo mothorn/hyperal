@@ -1,0 +1,9 @@
+{
+  "name": "asterow-workbench-brave-search",
+  "private": true,
+  "description": "Brave's official MCP server, pinned for Asterow Workbench's --web-search. Install once with: bun install --cwd harness/mcp/brave",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@brave/brave-search-mcp-server": "2.2.0"
+  }
+}

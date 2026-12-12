@@ -17,7 +17,7 @@ import { unifiedDiff } from '../src/util/diff.ts'
 const made: string[] = []
 
 function tmp(name: string): string {
-  const dir = mkdtempSync(join(tmpdir(), `hyperal-${name}-`))
+  const dir = mkdtempSync(join(tmpdir(), `asterow-${name}-`))
   made.push(dir)
   return dir
 }
@@ -718,7 +718,7 @@ const FAILURES: [ProviderErrorKind, string][] = [
   ['unreachable', "Can't reach Docker Model Runner at 127.0.0.1:12434."],
   ['transient', 'Docker Model Runner answered with HTTP 503 (server busy).'],
   ['overflow', "The request didn't fit the model's context window (prompt too long)."],
-  ['model-not-found', 'Docker Model Runner has no model named hyperal-titan.'],
+  ['model-not-found', 'Docker Model Runner has no model named asterow-trace.'],
   ['fatal', 'Docker Model Runner refused the request with HTTP 400 (bad request).'],
 ]
 

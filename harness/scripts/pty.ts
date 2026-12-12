@@ -1,6 +1,6 @@
 // Drives bin/asterow in a real pseudo-terminal (Bun.Terminal) and replays what it prints into xterm.js running headless,
 // a terminal emulator that re-wraps rows on resize the way desktop terminals do. Tests read the emulator's screen and
-// scrollback; `bun scripts/pty.ts` renders preview images of the layouts.
+// scrollback.
 //
 // A resize goes to the emulator first and then to the pseudo-terminal, which sends SIGWINCH: that is the order a real
 // terminal window follows, re-wrapping its own rows before the program hears of the new size.
@@ -52,7 +52,7 @@ export async function startPty(opts: PtyOptions): Promise<Pty> {
   let chain: Promise<void> = Promise.resolve()
   let changedAt = Date.now()
   const env: Record<string, string | undefined> = { ...process.env, ...BASE_ENV, ...opts.env }
-  for (const name of ['NO_COLOR', 'FORCE_COLOR', 'ASTEROW_FIXTURE', 'HYPERAL_FIXTURE', 'HYPERAL_HOME', 'HYPERAL_FIXTURE_LOG']) if (!(opts.env && name in opts.env)) delete env[name]
+  for (const name of ['NO_COLOR', 'FORCE_COLOR', 'ASTEROW_FIXTURE', 'ASTEROW_FIXTURE_LOG', 'HYPERAL_FIXTURE', 'HYPERAL_HOME', 'HYPERAL_FIXTURE_LOG']) if (!(opts.env && name in opts.env)) delete env[name]
   const proc = Bun.spawn([opts.bin ?? BIN, ...(opts.args ?? [])], {
     cwd: opts.cwd,
     env,

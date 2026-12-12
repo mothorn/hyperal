@@ -74,7 +74,7 @@ export function statOrNull(abs: string): Stats | null {
 export function isSecretPath(relPath: string): boolean {
   const name = basename(relPath).toLowerCase()
   if (/^\.env(\..+)?$/.test(name)) return !/\.(example|sample|template)$/.test(name)
-  return /\.(pem|key|p12)$/.test(name) || /^(id_rsa|id_ed25519|credentials)/.test(name) || /^secrets\./.test(name) || name === '.netrc' || name === '.npmrc'
+  return /\.(pem|key|p12)$/.test(name) || /^(id_rsa|id_ed25519|credentials)/.test(name) || /^secrets\./.test(name) || ['.netrc', '.npmrc', '.envrc'].includes(name)
 }
 
 // The error text for a path that isn't there: names the first missing part and up to three close names beside it.

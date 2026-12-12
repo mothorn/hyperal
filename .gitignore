@@ -12,6 +12,11 @@
 !/lazy-train/README.md
 !/lazy-train/lazy-train.sh
 !/lazy-train/examples/
+# Runs and data stay here: each model's data folder (training/<model>/) and test.py's reports (training/test-<model>.txt).
+/training/*/
+!/training/images/
+!/training/test-images/
+/training/test-*.txt
 /training/images/coco/*
 !/training/images/coco/SOURCES.tsv
 # Generators stay on my Mac; only what they make is published.

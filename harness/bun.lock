@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "hyperal-code",
+      "name": "asterow-workbench",
       "devDependencies": {
         "@types/bun": "^1.4.5",
         "@xterm/headless": "^6.0.0",

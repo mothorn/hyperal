@@ -37,6 +37,8 @@ function granted(req: PermissionRequest, state: PolicyState): boolean {
 
 function withoutAsking(req: PermissionRequest, state: PolicyState): Verdict {
   if (req.kind === 'read') return req.risk === 'secret' && !allowedByRule(req, state) ? { action: 'ask' } : { action: 'allow' }
+  // A web search sends its query off this machine: it asks in every mode but auto unless a rule or an "always" covers it.
+  if (req.kind === 'web') return allowedByRule(req, state) || granted(req, state) || state.mode === 'auto' ? { action: 'allow' } : { action: 'ask' }
   if (req.kind === 'edit') {
     if (state.mode === 'plan') return { action: 'deny', reason: PLAN_DENIAL }
     return allowedByRule(req, state) || granted(req, state) || state.mode === 'edits' || state.mode === 'auto' ? { action: 'allow' } : { action: 'ask' }
@@ -50,6 +52,7 @@ function withoutAsking(req: PermissionRequest, state: PolicyState): Verdict {
 
 function headlessReason(req: PermissionRequest): string {
   const rule = (text: string): string => `add an allow rule such as "${text}" to ${CONFIG}`
+  if (req.kind === 'web') return `This web search sends "${req.target}" to Brave and needs approval, and nobody can answer here. To allow it, start asterow with --mode auto, or ${rule('web:*')}.`
   if (req.kind === 'read') return `Reading ${req.target} needs approval because its name marks it as a secret, and nobody can answer here. To allow it, ${rule(`read:${req.target}`)}.`
   if (req.risk === 'secret') return `This command reads a file whose name marks it as a secret, so it needs approval, and nobody can answer here. To allow it, ${rule(`bash:${req.target}`)}.`
   if (req.risk === 'danger') return 'This command can do lasting damage, so a person has to approve it, and nobody can answer here. Run it yourself or use another approach.'

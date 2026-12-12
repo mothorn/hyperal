@@ -58,11 +58,13 @@ export async function runHeadless(opts: HeadlessOptions): Promise<number> {
   }
 
   let run
+  let conn: Awaited<ReturnType<typeof connect>> | null = null
   try {
-    const conn = await connect(opts.config)
+    conn = await connect(opts.config)
     const opened = await openSession(conn, { cwd: opts.cwd, resume: opts.resume, interactive: false, ui, approver: null })
     run = { conn, opened }
   } catch (error) {
+    await conn?.web?.close()
     const provider = error instanceof ProviderError
     const message = error instanceof Error ? error.message : String(error)
     const hint = provider ? error.hint : ''
@@ -82,6 +84,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<number> {
   const report = await runTurn(run.opened.deps, opts.task, abort.signal)
   process.off('SIGINT', stop)
   process.off('SIGTERM', stop)
+  await run.conn.web?.close()
   if (!opts.json && answer !== '') out(`${sanitize(answer)}\n`)
   return closed ? PIPE_CLOSED : EXIT[report.outcome]
 }

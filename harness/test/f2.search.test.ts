@@ -13,7 +13,7 @@ import { createFileTracker } from '../src/tools/tracker.ts'
 let ws: string
 
 beforeEach(() => {
-  ws = realpathSync(mkdtempSync(join(tmpdir(), 'hyperal-search-')))
+  ws = realpathSync(mkdtempSync(join(tmpdir(), 'asterow-search-')))
 })
 
 afterEach(() => {

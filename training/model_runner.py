@@ -1,15 +1,16 @@
 """Talk to Docker Model Runner, one model at a time: this Mac's, or the Mac Studio's when MODEL_RUNNER_HOST points there.
-CLI: python3 model_runner.py <model> "<question>" [image ...]   (<model>: field, trace, or any installed name)
+CLI: python3 model_runner.py <model> "<question>" [image ...]   (<model>: verse, coda, or any installed name)
 
-Memory guard (1 Dec 2026: loading a 17 GB model on this 16 GB Mac froze it and the watchdog restarted it): before a
-model is used, every other loaded model is unloaded, and a model bigger than MAX_GB is refused. Each model also gets a
-context size before its first request: with none, Model Runner loads a GGUF at its full trained context (262,144 for
-Qwen3.5 9B), which ran this Mac's GPU out of memory (10 Dec 2026)."""
-import base64, functools, json, mimetypes, os, re, sys, urllib.error, urllib.parse, urllib.request
+Memory guard (1 Dec 2026: loading a 17 GB model on the 16 GB Mac mini froze it and the watchdog restarted it): before a
+model is used, every other loaded model is unloaded, and a model that loads on this Mac is refused if it is bigger than
+11/16 of this Mac's memory: 11 GB on the mini, 352 GB on the 512 GB Mac Studio (ASTEROW_MAX_GB sets another limit). A
+model that loads on another machine (MODEL_RUNNER_HOST is the Studio, or a local port an ssh tunnel holds) is left to that
+machine. Each model also gets a context size before its first request: with none, Model Runner loads a GGUF at its full
+trained context (262,144 for Qwen3.5 9B), which ran the mini's GPU out of memory (10 Dec 2026)."""
+import base64, functools, json, mimetypes, os, re, socket, subprocess, sys, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 REGISTRY = json.loads((Path(__file__).resolve().parent.parent / "models/asterow.json").read_text())
-MAX_GB = float(os.environ.get("ASTEROW_MAX_GB") or os.environ.get("HYPERAL_MAX_GB") or 11)  # raise it on the Mac Studio
 CONTEXT = int(os.environ.get("ASTEROW_CONTEXT") or os.environ.get("HYPERAL_CONTEXT") or REGISTRY["contextSize"])
 KEEP_ALIVE = "30m"
 URL = os.environ.get(REGISTRY["endpointSetting"], REGISTRY["endpoint"]).rstrip("/")
@@ -18,7 +19,7 @@ STORE = Path.home() / ".docker/models"
 FIX = "open Docker Desktop, then run: docker desktop enable model-runner --tcp=12434"
 
 def resolve(name):
-    """field, trace (or the old spark, titan) -> the Model Runner ID in models/asterow.json. Any other name is used
+    """verse, coda (or the older field, trace, spark, titan) -> the Model Runner ID in models/asterow.json. Any other name is used
     exactly as given, so installed hyperal- models keep working. Nothing is ever swapped for a different model."""
     for alias, m in REGISTRY["models"].items():
         if name.strip().lower() in (alias, *m["aliases"]): return m["runtimeId"]
@@ -51,7 +52,7 @@ def entry(name):
     """The stored model's /models entry (with its GGUF metadata), or exit if it isn't there."""
     name = resolve(name)
     mid = request("/models/" + urllib.parse.quote(name, safe="/:"), missing=f"{name} isn't in Docker Model Runner at {URL} "
-                  "(docker model ls lists what is; models/SERVING.md sets up Asterow Field and Trace)")["id"]
+                  "(docker model ls lists what is; models/SERVING.md sets up Asterow Verse and Coda)")["id"]
     return next(m for m in request("/models") if m["id"] == mid)
 
 def manifest(name):
@@ -71,10 +72,35 @@ def own_context(name):
     g = c.get("gguf") or {}
     return int(g.get(f"{g.get('general.architecture')}.context_length") or c.get("context_size") or CONTEXT)
 
+def max_gb():
+    """The biggest model this Mac may load: ASTEROW_MAX_GB, or 11/16 of its memory (the mini's 11 GB, scaled)."""
+    set_gb = os.environ.get("ASTEROW_MAX_GB") or os.environ.get("HYPERAL_MAX_GB")
+    return float(set_gb) if set_gb else round(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30 * 11 / 16, 1)
+
+def loads_here():
+    """False only when the model provably loads on another machine: the endpoint's host is none of this Mac's addresses,
+    or the local port is held by ssh (a tunnel to the Studio). Anything unclear counts as this Mac, so the guard stays on."""
+    u = urllib.parse.urlsplit(URL)
+    try: addrs = socket.getaddrinfo(u.hostname, None, proto=socket.IPPROTO_TCP)
+    except OSError: return True
+    def mine(family, addr):  # only this machine's own addresses can be bound
+        try:
+            with socket.socket(family) as s: s.bind((addr[0], 0, *addr[2:]))
+            return True
+        except OSError: return False
+    if not any(mine(f, a) for f, _, _, _, a in addrs): return False
+    try: out = subprocess.run(["lsof", "-nP", f"-iTCP:{u.port or 80}", "-sTCP:LISTEN", "-Fc"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired): return True
+    return {l[1:] for l in out.splitlines() if l.startswith("c")} != {"ssh"}
+
 def only(name):
-    """Unload every other model, refuse ones too big for this Mac, and give this one a context size."""
+    """Unload every other model, refuse one too big for this Mac when it loads here, and give this one a context size."""
     me = entry(name)["id"]
-    if size(name) > MAX_GB * 1e9: raise SystemExit(f"{name} is {size(name) / 1e9:.0f} GB: too big to run on this Mac (limit {MAX_GB} GB)")
+    limit = max_gb()
+    if size(name) > limit * 1e9 and loads_here():
+        raise SystemExit(f"{name} is {size(name) / 1e9:.0f} GB: too big to run on this Mac (limit {limit:g} GB). "
+                         f"To use the Mac Studio's copy, point {REGISTRY['endpointSetting']} at it through ssh (models/SERVING.md, \"Reaching the Studio from another Mac\"), "
+                         "or set ASTEROW_MAX_GB if another kind of tunnel reaches it.")
     for r in request("/engines/ps") or []:
         try: other = entry(r["model_name"])["id"] != me
         except SystemExit: other = True

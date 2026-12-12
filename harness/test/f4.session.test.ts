@@ -9,7 +9,7 @@ import type { Entry, SessionStore, ToolCall } from '../src/types.ts'
 const made: string[] = []
 
 function tmp(name: string): string {
-  const dir = mkdtempSync(join(tmpdir(), `hyperal-${name}-`))
+  const dir = mkdtempSync(join(tmpdir(), `asterow-${name}-`))
   made.push(dir)
   return dir
 }
@@ -270,7 +270,7 @@ test('ISC-101: resuming from another folder is refused with the folder to change
 })
 
 test('ISC-113: session files live under <home>/sessions/<project>/ with owner-only permissions', () => {
-  const home = join(tmp('home'), '.hyperal')
+  const home = join(tmp('home'), '.asterow')
   const repo = join(tmp('work'), '.My Repo!')
   mkdirSync(repo)
   const store = createSession(home, repo, init)

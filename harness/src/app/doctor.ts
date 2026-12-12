@@ -6,6 +6,8 @@ import { candidates, registryFor } from '../provider/registry.ts'
 import { canonical, checkModelFits, checkOwnWindow, chooseModel, findModel, fitWindow, requireTools } from '../provider/models.ts'
 import { ProviderError } from '../types.ts'
 import type { Config } from '../types.ts'
+import { checkBrave, WEB_TOOLS } from '../web/brave.ts'
+import { startMcp } from '../mcp/stdio.ts'
 import { makeProvider } from './wire.ts'
 
 const out = (text: string) => process.stdout.write(text)
@@ -89,6 +91,27 @@ export async function doctor(config: Config, env: Record<string, string | undefi
   else {
     const status = await sandboxStatus()
     line(status.available, 'Sandbox', status.available ? 'on' : `${status.reason} Commands won't run until you start with --no-sandbox.`)
+  }
+
+  // Web search: each thing Brave's server needs, and whether it starts and offers its tools. No search is ever sent, so
+  // this costs nothing. Its lines count as problems only when this run turns web search on.
+  const brave = await checkBrave(env)
+  const webLine = (ok: boolean, name: string, text: string) => (config.webSearch ? line(ok, name, text) : out(`${ok ? 'ok' : '--'}  ${name.padEnd(9)} ${text}\n`))
+  if (!config.webSearch) out(`--  ${'Web'.padEnd(9)} off for this run: start with --web-search to let the model search with Brave\n`)
+  for (const check of brave.lines) webLine(check.ok, check.name, check.text)
+  if (brave.launch) {
+    try {
+      const client = await startMcp(brave.launch)
+      try {
+        const offered = (await client.listTools()).map((tool) => tool.name)
+        const usable = WEB_TOOLS.filter((name) => offered.includes(name))
+        webLine(usable.length > 0, 'Search', usable.length ? `${client.server.name} ${client.server.version} started and offers ${usable.join(' and ')} (no search was sent)` : `the server started but offers neither ${WEB_TOOLS.join(' nor ')}`)
+      } finally {
+        await client.close()
+      }
+    } catch (error) {
+      webLine(false, 'Search', error instanceof Error ? error.message : String(error))
+    }
   }
   return problems === 0 ? 0 : 1
 }

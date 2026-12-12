@@ -19,18 +19,24 @@ Usage
   asterow -p "task"            run one turn with no prompt and print the answer
   asterow doctor | sessions | models | diff
 
+Models
+  coda (the default) and verse are Asterow Coda and Asterow Verse; field and trace still name them. Any installed
+  model named asterow-<name>-<number>, like asterow-fast-1.0, counts as an Asterow model.
+
 Options
   -p, --print            run one turn and exit (exit codes: 0 done, 1 error, 2 usage, 3 step limit or stuck, 130 cancelled, 141 output closed)
       --json             print the events as JSON lines (with -p)
   -c, --continue         continue this folder's newest session
   -r, --resume [id]      resume a session of this folder; with no id, pick one
-      --model <name>     use this Docker Model Runner model
+      --model <name>     use this model: coda, verse, or any Docker Model Runner name
       --mode <mode>      ask (default), edits, plan or auto
       --ctx <tokens>     context window to plan for (default 16384)
       --max-steps <n>    model replies allowed per turn (default 40)
       --think            let the model think before it answers
       --no-sandbox       run commands without the macOS sandbox
       --network          let commands use the network
+      --web-search       let the model search the web with Brave (needs BRAVE_API_KEY; each search asks first)
+      --no-web-search    turn web search off, even when config.json turns it on
       --cwd <dir>        work in this folder
       --version, --help
 
@@ -64,6 +70,8 @@ function parse(argv: string[]) {
       think: { type: 'boolean' },
       'no-sandbox': { type: 'boolean' },
       network: { type: 'boolean' },
+      'web-search': { type: 'boolean' },
+      'no-web-search': { type: 'boolean' },
       cwd: { type: 'string' },
       version: { type: 'boolean' },
       help: { type: 'boolean' },
@@ -129,6 +137,7 @@ export async function main(argv: string[]): Promise<number> {
 
   let config: Config
   try {
+    if (values['web-search'] && values['no-web-search']) throw new Error('Use --web-search or --no-web-search, not both.')
     if (values.mode !== undefined && !MODES.includes(values.mode as Mode)) throw new Error(`The mode has to be ask, edits, plan or auto, not "${values.mode}".`)
     config = loadConfig({
       model: values.model,
@@ -138,6 +147,7 @@ export async function main(argv: string[]): Promise<number> {
       think: values.think ? true : undefined,
       sandbox: values['no-sandbox'] ? false : undefined,
       network: values.network ? true : undefined,
+      webSearch: values['no-web-search'] ? false : values['web-search'] ? true : undefined,
     })
   } catch (error) {
     return usage(error instanceof Error ? error.message : String(error))

@@ -14,7 +14,7 @@ let ws: string
 let notes: string[]
 
 beforeEach(() => {
-  ws = realpathSync(mkdtempSync(join(tmpdir(), 'hyperal-read-')))
+  ws = realpathSync(mkdtempSync(join(tmpdir(), 'asterow-read-')))
   notes = []
 })
 

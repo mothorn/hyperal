@@ -9,7 +9,7 @@ import type { Mode, PermissionRequest, PolicyState } from '../src/types.ts'
 let ws: string
 
 beforeAll(() => {
-  ws = realpathSync(mkdtempSync(join(tmpdir(), 'hyperal-classify-')))
+  ws = realpathSync(mkdtempSync(join(tmpdir(), 'asterow-classify-')))
   mkdirSync(join(ws, 'src'))
   writeFileSync(join(ws, 'src', 'a.ts'), 'export {}\n')
   writeFileSync(join(ws, 'src', '.env.local'), 'TOKEN=1\n')
@@ -161,13 +161,13 @@ test('ISC-81: a read-only command with a path outside the workspace or a secret 
     expect({ command, ...classifyCommand(command, ws) }).toMatchObject({ command, risk: 'normal', readOnly: false })
     expect(decide(requestFor(command), stateIn('ask')).action).toBe('ask')
   }
-  const secrets = ['cat .env', 'cat src/.env.local', 'cat key.pem', 'cat ./id_rsa', 'cat .e*', 'cat src/.env*', 'cat *.pem', 'git show HEAD:.env']
+  const secrets = ['cat .env', 'cat src/.env.local', 'cat key.pem', 'cat ./id_rsa', 'cat .e*', 'cat src/.env*', 'cat ./*.pem', 'git show HEAD:.env']
   for (const command of secrets) {
     expect({ command, ...classifyCommand(command, ws) }).toMatchObject({ command, risk: 'secret', grantKey: null, readOnly: true })
     expect(decide(requestFor(command), stateIn('ask')).action).toBe('ask')
   }
   expect(isSafe('ls src/*')).toBe(true)
-  expect(isSafe('ls *.md')).toBe(true)
+  expect(isSafe('ls ./*.md')).toBe(true)
   expect(isSafe('cat .env.example')).toBe(true)
 })
 

@@ -20,7 +20,7 @@ let root = ''
 const saved = { global: process.env.GIT_CONFIG_GLOBAL, system: process.env.GIT_CONFIG_NOSYSTEM }
 
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), 'hyperal-f1-'))
+  root = mkdtempSync(join(tmpdir(), 'asterow-f1-'))
   process.env.GIT_CONFIG_GLOBAL = '/dev/null'
   process.env.GIT_CONFIG_NOSYSTEM = '1'
 })
@@ -51,7 +51,7 @@ function sandbox() {
     mkdirSync(join(path, '.git'))
     return path
   }
-  return { dir, file, repo, userHome: dir('home'), hyperalHome: dir('home', '.hyperal') }
+  return { dir, file, repo, userHome: dir('home'), asterowHome: dir('home', '.asterow') }
 }
 
 // `chars` characters of short lines that start with the label.
@@ -99,7 +99,7 @@ test('ISC-32: an AGENTS.md at the repository root reaches the first request from
   s.file(join(repo, 'AGENTS.md'), 'ROOT-RULE: run bun test before you finish.')
   const cwd = s.dir('work', 'repo', 'packages', 'app', 'src')
 
-  const found = await discoverInstructions(cwd, s.hyperalHome, s.userHome)
+  const found = await discoverInstructions(cwd, s.asterowHome, s.userHome)
   expect(found).not.toBeNull()
   expect(found!.text).toContain('ROOT-RULE: run bun test before you finish.')
   expect(found!.sources).toEqual([join(repo, 'AGENTS.md')])
@@ -109,10 +109,10 @@ test('ISC-32: an AGENTS.md at the repository root reaches the first request from
   expect(systemOf(request)).toContain('ROOT-RULE: run bun test before you finish.')
 })
 
-test('ISC-32: every AGENTS.md from the repository root down to the working folder is included, with the Hyperal home file first', async () => {
+test('ISC-32: every AGENTS.md from the repository root down to the working folder is included, with the Asterow home file first', async () => {
   const s = sandbox()
   const repo = s.repo('repo')
-  s.file(join(s.hyperalHome, 'AGENTS.md'), 'HOME-NOTE')
+  s.file(join(s.asterowHome, 'AGENTS.md'), 'HOME-NOTE')
   s.file(join(repo, 'AGENTS.md'), 'ROOT-NOTE')
   s.file(join(repo, 'packages', 'AGENTS.md'), 'MID-NOTE')
   s.file(join(repo, 'packages', 'app', 'AGENTS.md'), 'CWD-NOTE')
@@ -120,14 +120,14 @@ test('ISC-32: every AGENTS.md from the repository root down to the working folde
   s.file(join(repo, 'packages', 'app', 'src', 'AGENTS.md'), 'BELOW-NOTE')
   const cwd = join(repo, 'packages', 'app')
 
-  const found = await discoverInstructions(cwd, s.hyperalHome, s.userHome)
+  const found = await discoverInstructions(cwd, s.asterowHome, s.userHome)
   const text = found!.text
   const order = ['HOME-NOTE', 'ROOT-NOTE', 'MID-NOTE', 'CWD-NOTE'].map((note) => text.indexOf(note))
   expect(order.every((at) => at >= 0)).toBe(true)
   expect(order).toEqual([...order].sort((a, b) => a - b))
   expect(text).not.toContain('SIBLING-NOTE')
   expect(text).not.toContain('BELOW-NOTE')
-  expect(found!.sources).toEqual([join(s.hyperalHome, 'AGENTS.md'), join(repo, 'AGENTS.md'), join(repo, 'packages', 'AGENTS.md'), join(cwd, 'AGENTS.md')])
+  expect(found!.sources).toEqual([join(s.asterowHome, 'AGENTS.md'), join(repo, 'AGENTS.md'), join(repo, 'packages', 'AGENTS.md'), join(cwd, 'AGENTS.md')])
 })
 
 test('ISC-32: outside a repository only the working folder is read, and nothing above a repository root is', async () => {
@@ -135,13 +135,13 @@ test('ISC-32: outside a repository only the working folder is read, and nothing 
   s.file(join(s.dir('plain'), 'AGENTS.md'), 'ABOVE-NOTE')
   const here = s.dir('plain', 'work')
   s.file(join(here, 'AGENTS.md'), 'HERE-NOTE')
-  const alone = await discoverInstructions(here, s.hyperalHome, s.userHome)
+  const alone = await discoverInstructions(here, s.asterowHome, s.userHome)
   expect(alone!.text).toContain('HERE-NOTE')
   expect(alone!.text).not.toContain('ABOVE-NOTE')
 
   const repo = s.repo('plain', 'repo')
   s.file(join(repo, 'AGENTS.md'), 'REPO-NOTE')
-  const inside = await discoverInstructions(join(repo, 'sub'), s.hyperalHome, s.userHome)
+  const inside = await discoverInstructions(join(repo, 'sub'), s.asterowHome, s.userHome)
   expect(inside!.text).toContain('REPO-NOTE')
   expect(inside!.text).not.toContain('ABOVE-NOTE')
 })
@@ -149,23 +149,23 @@ test('ISC-32: outside a repository only the working folder is read, and nothing 
 test('ISC-32: with no AGENTS.md anywhere there is nothing to include and the first request has no instructions block', async () => {
   const s = sandbox()
   const cwd = s.repo('repo')
-  const found = await discoverInstructions(cwd, s.hyperalHome, s.userHome)
+  const found = await discoverInstructions(cwd, s.asterowHome, s.userHome)
   expect(found).toBeNull()
   expect(systemOf(firstRequest(STAND_IN, ENV, found))).not.toContain('Project instructions')
 })
 
-test('ISC-33: a CLAUDE.md is never loaded, in the repository root, the working folder or the Hyperal home', async () => {
+test('ISC-33: a CLAUDE.md is never loaded, in the repository root, the working folder or the Asterow home', async () => {
   const s = sandbox()
   const repo = s.repo('repo')
   const cwd = s.dir('repo', 'pkg')
   s.file(join(repo, 'CLAUDE.md'), 'CLAUDE-ROOT-SECRET')
   s.file(join(cwd, 'CLAUDE.md'), 'CLAUDE-CWD-SECRET')
   s.file(join(cwd, 'CLAUDE.local.md'), 'CLAUDE-LOCAL-SECRET')
-  s.file(join(s.hyperalHome, 'CLAUDE.md'), 'CLAUDE-HOME-SECRET')
-  expect(await discoverInstructions(cwd, s.hyperalHome, s.userHome)).toBeNull()
+  s.file(join(s.asterowHome, 'CLAUDE.md'), 'CLAUDE-HOME-SECRET')
+  expect(await discoverInstructions(cwd, s.asterowHome, s.userHome)).toBeNull()
 
   s.file(join(repo, 'AGENTS.md'), 'AGENTS-ONLY')
-  const found = await discoverInstructions(cwd, s.hyperalHome, s.userHome)
+  const found = await discoverInstructions(cwd, s.asterowHome, s.userHome)
   expect(found!.text).toContain('AGENTS-ONLY')
   expect(found!.text).not.toMatch(/CLAUDE-\w+-SECRET/)
   expect(found!.sources.some((path) => /claude/i.test(path))).toBe(false)
@@ -180,10 +180,10 @@ test('ISC-33: an AGENTS.md that is a link to a CLAUDE.md is not loaded either', 
   const cwd = s.dir('repo', 'pkg')
   s.file(join(cwd, 'CLAUDE.local.md'), 'CLAUDE-LOCAL-LINKED-SECRET')
   symlinkSync(join(cwd, 'CLAUDE.local.md'), join(cwd, 'AGENTS.md'))
-  expect(await discoverInstructions(cwd, s.hyperalHome, s.userHome)).toBeNull()
+  expect(await discoverInstructions(cwd, s.asterowHome, s.userHome)).toBeNull()
 
-  s.file(join(s.hyperalHome, 'AGENTS.md'), 'HOME-NOTE')
-  const found = await discoverInstructions(cwd, s.hyperalHome, s.userHome)
+  s.file(join(s.asterowHome, 'AGENTS.md'), 'HOME-NOTE')
+  const found = await discoverInstructions(cwd, s.asterowHome, s.userHome)
   expect(found!.text).toContain('HOME-NOTE')
   expect(found!.text).not.toContain('SECRET')
 })
@@ -195,7 +195,7 @@ test('ISC-34: instruction text is never longer than the limit, and a cut ends wi
   const original = lines('RULE', 10_000)
   s.file(join(repo, 'AGENTS.md'), original)
 
-  const found = await discoverInstructions(repo, s.hyperalHome, s.userHome)
+  const found = await discoverInstructions(repo, s.asterowHome, s.userHome)
   const text = found!.text
   expect(text.length).toBeLessThanOrEqual(6000)
   expect(text.length).toBeGreaterThan(5000)
@@ -212,15 +212,15 @@ test('ISC-34: text at the limit is kept whole, and one character more is cut', a
   const repo = s.repo('repo')
   const path = join(repo, 'AGENTS.md')
   s.file(path, 'x')
-  const header = (await discoverInstructions(repo, s.hyperalHome, s.userHome))!.text.length - 1
+  const header = (await discoverInstructions(repo, s.asterowHome, s.userHome))!.text.length - 1
 
   s.file(path, 'a'.repeat(6000 - header))
-  const exact = (await discoverInstructions(repo, s.hyperalHome, s.userHome))!.text
+  const exact = (await discoverInstructions(repo, s.asterowHome, s.userHome))!.text
   expect(exact.length).toBe(6000)
   expect(exact).not.toContain('Read AGENTS.md')
 
   s.file(path, 'a'.repeat(6001 - header))
-  const over = (await discoverInstructions(repo, s.hyperalHome, s.userHome))!.text
+  const over = (await discoverInstructions(repo, s.asterowHome, s.userHome))!.text
   expect(over.length).toBeLessThanOrEqual(6000)
   expect(over.split('\n').at(-1)).toMatch(/Read AGENTS\.md for the rest/)
 })
@@ -231,7 +231,7 @@ test('ISC-34: a cut inside a later file names that file, and a cut in an earlier
   const cwd = s.dir('repo', 'pkg')
   s.file(join(repo, 'AGENTS.md'), lines('ROOT', 4000))
   s.file(join(cwd, 'AGENTS.md'), lines('PKG', 4000))
-  const later = (await discoverInstructions(cwd, s.hyperalHome, s.userHome))!.text
+  const later = (await discoverInstructions(cwd, s.asterowHome, s.userHome))!.text
   expect(later.length).toBeLessThanOrEqual(6000)
   expect(later).toContain('ROOT line 0099')
   expect(later).toContain('PKG line 0000')
@@ -240,7 +240,7 @@ test('ISC-34: a cut inside a later file names that file, and a cut in an earlier
 
   s.file(join(repo, 'AGENTS.md'), lines('ROOT', 9000))
   s.file(join(cwd, 'AGENTS.md'), 'SHORT-PKG-NOTE')
-  const earlier = (await discoverInstructions(cwd, s.hyperalHome, s.userHome))!.text
+  const earlier = (await discoverInstructions(cwd, s.asterowHome, s.userHome))!.text
   expect(earlier.length).toBeLessThanOrEqual(6000)
   expect(earlier).not.toContain('SHORT-PKG-NOTE')
   const last = earlier.split('\n').at(-1)!
@@ -252,7 +252,7 @@ test('ISC-34: a file with one very long line is still held to the limit', async 
   const s = sandbox()
   const repo = s.repo('repo')
   s.file(join(repo, 'AGENTS.md'), 'w'.repeat(50_000))
-  const text = (await discoverInstructions(repo, s.hyperalHome, s.userHome))!.text
+  const text = (await discoverInstructions(repo, s.asterowHome, s.userHome))!.text
   expect(text.length).toBeLessThanOrEqual(6000)
   expect(text.split('\n').at(-1)).toMatch(/Read AGENTS\.md for the rest/)
 })
@@ -267,7 +267,7 @@ test('ISC-35: nothing under the home .claude folder is read, even when the walk 
   const cwd = s.dir('home', '.claude', 'projects', 'work')
   s.file(join(cwd, 'AGENTS.md'), 'DOT-CLAUDE-CWD-SECRET')
 
-  const found = await discoverInstructions(cwd, s.hyperalHome, home)
+  const found = await discoverInstructions(cwd, s.asterowHome, home)
   expect(found!.text).toContain('HOME-ROOT-NOTE')
   expect(found!.text).not.toContain('SECRET')
   expect(found!.sources).toEqual([join(home, 'AGENTS.md')])
@@ -280,14 +280,14 @@ test('ISC-35: a working folder inside .claude that is its own repository gets no
   s.file(join(repo, 'AGENTS.md'), 'DOT-CLAUDE-SECRET')
   const cwd = s.dir('home', '.claude', 'LIFEOS')
   s.file(join(cwd, 'AGENTS.md'), 'DOT-CLAUDE-LIFEOS-SECRET')
-  expect(await discoverInstructions(cwd, s.hyperalHome, s.userHome)).toBeNull()
+  expect(await discoverInstructions(cwd, s.asterowHome, s.userHome)).toBeNull()
 })
 
-test('ISC-35: a Hyperal home inside .claude, and an AGENTS.md linked into .claude, are both left out while the rest still loads', async () => {
+test('ISC-35: an Asterow home inside .claude, and an AGENTS.md linked into .claude, are both left out while the rest still loads', async () => {
   const s = sandbox()
   const repo = s.repo('work', 'repo')
   s.file(join(repo, 'AGENTS.md'), 'REPO-NOTE')
-  const inClaude = s.dir('home', '.claude', 'hyperal')
+  const inClaude = s.dir('home', '.claude', 'asterow')
   s.file(join(inClaude, 'AGENTS.md'), 'DOT-CLAUDE-HOME-SECRET')
   const cwd = s.dir('work', 'repo', 'pkg')
   s.file(join(s.userHome, '.claude', 'notes.md'), 'DOT-CLAUDE-LINKED-SECRET')
@@ -310,11 +310,11 @@ test('ISC-35: when .claude is itself a link, files reached through either path a
   s.file(join(repo, 'AGENTS.md'), 'REPO-NOTE')
   const cwd = s.dir('work', 'repo', 'pkg')
   symlinkSync(join(real, 'notes.md'), join(cwd, 'AGENTS.md'))
-  const linked = await discoverInstructions(cwd, s.hyperalHome, s.userHome)
+  const linked = await discoverInstructions(cwd, s.asterowHome, s.userHome)
   expect(linked!.text).toContain('REPO-NOTE')
   expect(linked!.text).not.toContain('SECRET')
 
-  const through = await discoverInstructions(join(s.userHome, '.claude'), s.hyperalHome, s.userHome)
+  const through = await discoverInstructions(join(s.userHome, '.claude'), s.asterowHome, s.userHome)
   expect(through).toBeNull()
 })
 
@@ -322,7 +322,7 @@ test('ISC-36: the first request for a project with no instruction file is under 
   const s = sandbox()
   const cwd = s.repo('a-fairly-long-folder-name-for-a-project', 'packages', 'application-core', 'source-files', 'deeply', 'nested')
   const env: EnvFacts = { cwd, date: '2026-12-08', platform: 'macOS arm64', gitBranch: 'feature/a-long-branch-name-for-the-change', gitChanged: 128 }
-  const found = await discoverInstructions(cwd, s.hyperalHome, s.userHome)
+  const found = await discoverInstructions(cwd, s.asterowHome, s.userHome)
   expect(found).toBeNull()
 
   for (const model of [TITAN, STAND_IN]) {
@@ -341,7 +341,7 @@ test('ISC-36: the first request with the real tool schemas stays under 6,000 cha
   const s = sandbox()
   const cwd = s.repo('project')
   const env = await gatherEnv(cwd)
-  const request = firstRequest(TITAN, env, await discoverInstructions(cwd, s.hyperalHome, s.userHome))
+  const request = firstRequest(TITAN, env, await discoverInstructions(cwd, s.asterowHome, s.userHome))
   expect(JSON.stringify(request).length + JSON.stringify(tools).length).toBeLessThan(6000)
 })
 

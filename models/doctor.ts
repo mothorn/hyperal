@@ -1,10 +1,12 @@
 #!/usr/bin/env bun
 // Asterow's host check for the Mac Studio: one line per check (ok, no or pending), exit 1 unless every line is ok.
-//   bun models/doctor.ts          the endpoint, Docker's llama.cpp, memory, disk, and field and trace as models/asterow.json maps them
+//   bun models/doctor.ts          the endpoint, Docker's llama.cpp, memory, disk, and verse and coda as models/asterow.json maps them
 //   bun models/doctor.ts --live   also sends each model an algebra problem, an image and a tool call, and records the results
-// Without --live it loads no model.
+// Without --live it loads no model. Through an ssh tunnel (SERVING.md, "Reaching the Studio from another Mac") it checks the
+// Studio's endpoint and models, and leaves memory, disk and Docker's llama.cpp to a run on the Studio itself.
+import { lookup } from 'node:dns/promises'
 import { existsSync, mkdirSync, readFileSync, statfsSync, writeFileSync } from 'node:fs'
-import { homedir, totalmem } from 'node:os'
+import { homedir, networkInterfaces, totalmem } from 'node:os'
 import { join } from 'node:path'
 
 const REPO = join(import.meta.dir, '..')
@@ -13,12 +15,13 @@ const GPU_SHARE = 0.74
 
 type Status = 'ok' | 'no' | 'pending'
 export type Line = { status: Status; name: string; text: string }
-type Model = { name: string; runtimeId: string; aliases: string[]; legacyIds: string[]; capabilities: string[]; architecture: string }
+type Model = { name: string; runtimeId: string; aliases: string[]; legacyIds: string[]; capabilities: string[]; architecture: string; artifact?: { sizeGB?: { source: number; model: number; projector: number } } }
 export type Registry = { endpoint: string; endpointSetting: string; contextSize: number; models: Record<string, Model> }
 type Installed = { id: string; tags: string[]; config: Record<string, any> }
 export type Options = {
   registry: Registry
   host: string
+  local: boolean
   live: boolean
   libPath: string
   store: string
@@ -40,7 +43,40 @@ export function normalizeHost(value: string | undefined, fallback: string): stri
 }
 
 const gb = (bytes: number) => `${(bytes / 1e9).toFixed(1)} GB`
-const isLocal = (host: string) => /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/.test(host)
+
+function listeners(port: number): string {
+  try {
+    return Bun.spawnSync(['lsof', '-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-Fc']).stdout.toString()
+  } catch {
+    return ''
+  }
+}
+
+// False only when the endpoint is provably another machine: its host is none of this Mac's addresses, or ssh holds the
+// local port (a tunnel). Anything unclear counts as this Mac. training/model_runner.py decides the same way.
+export async function loadsHere(host: string, lsof: (port: number) => string = listeners): Promise<boolean> {
+  let url: URL
+  try {
+    url = new URL(host)
+  } catch {
+    return true
+  }
+  const own = new Set(['0.0.0.0', '::', ...Object.values(networkInterfaces()).flatMap((list) => (list ?? []).map((i) => i.address))])
+  let addresses: string[]
+  try {
+    addresses = (await lookup(url.hostname.replace(/^\[|\]$/g, ''), { all: true })).map((a) => a.address)
+  } catch {
+    return true
+  }
+  if (!addresses.some((a) => own.has(a) || a.startsWith('127.'))) return false
+  const names = new Set(lsof(Number(url.port) || (url.protocol === 'https:' ? 443 : 80)).split('\n').filter((l) => l.startsWith('c')).map((l) => l.slice(1)))
+  return !(names.size === 1 && names.has('ssh'))
+}
+
+const disk = (m: Model) => {
+  const s = m.artifact?.sizeGB
+  return s ? (s.source + 2 * (s.model + s.projector)) * 1e9 : 0
+}
 
 function parseSize(value: unknown): number | null {
   const m = /^\s*([\d.]+)\s*([KMGT]?)(i?)B\s*$/.exec(String(value ?? ''))
@@ -104,7 +140,8 @@ function checkModel(o: Options, alias: string, m: Model, installed: Installed[])
   const found = layers(o, record.id)
   if (m.capabilities.includes('tools')) {
     const can = /\btools\b/.test(template(o, record, found))
-    lines.push({ status: can ? 'ok' : 'no', name: `${alias} tools`, text: can ? 'its chat template takes tools' : "its chat template doesn't mention tools, so tool calls won't reach it. Package it with the source's chat_template.jinja (--chat-template)." })
+    if (!can && found === null) lines.push({ status: 'pending', name: `${alias} tools`, text: "its GGUF's chat template doesn't mention tools, and this machine can't see whether one is packaged with it. Run the doctor on the Studio itself." })
+    else lines.push({ status: can ? 'ok' : 'no', name: `${alias} tools`, text: can ? 'its chat template takes tools' : "its chat template doesn't mention tools, so tool calls won't reach it. Package it with the source's chat_template.jinja (--chat-template)." })
   }
   if (m.capabilities.includes('vision')) {
     if (found === null) lines.push({ status: 'pending', name: `${alias} vision`, text: "this machine can't see the model's files. Run the doctor on the Studio itself." })
@@ -112,6 +149,11 @@ function checkModel(o: Options, alias: string, m: Model, installed: Installed[])
     else lines.push({ status: 'no', name: `${alias} vision`, text: 'image input is blocked: no vision projector (mmproj) is packaged with it. Package it with --mmproj (models/SERVING.md).' })
   }
   return { lines, record }
+}
+
+export function isFive(content: unknown): boolean {
+  const numbers = String(content ?? '').match(/[-−]?\d+(?:\.\d+)?/g) ?? []
+  return numbers.length === 1 && Number(numbers[0]!.replace('−', '-')) === 5
 }
 
 type Probe = { check: string; ok: boolean; ms: number; tokensPerSecond: number | null; answer: string }
@@ -134,7 +176,7 @@ async function probe(o: Options, m: Model): Promise<Probe[]> {
       out.push({ check, ok: false, ms: 0, tokensPerSecond: null, answer: error instanceof Error ? error.message : String(error) })
     }
   }
-  await run('algebra', [{ role: 'user', content: 'Solve for x: 3x + 7 = 22. Reply with only the number.' }], (msg) => /^\D*5(\.0+)?\D*$/.test(String(msg.content ?? '').trim()))
+  await run('algebra', [{ role: 'user', content: 'Solve for x: 3x + 7 = 22. Reply with only the number.' }], (msg) => isFive(msg.content))
   if (m.capabilities.includes('vision')) {
     const image = readFileSync(join(o.images, 'ada-lovelace.jpg')).toString('base64')
     await run('image', [{ role: 'user', content: [{ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${image}` } }, { type: 'text', text: 'What is the main headline on this page?' }] }], (msg) => /ada lovelace/i.test(String(msg.content ?? '')))
@@ -165,11 +207,11 @@ export async function diagnose(o: Options): Promise<{ lines: Line[]; code: numbe
     lines.push({ status: 'ok', name: 'Endpoint', text: `Docker Model Runner answers at ${o.host}${version ? `, version ${version}` : ''}` })
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error)
-    const fix = isLocal(o.host) ? 'Open Docker Desktop and run: docker desktop enable model-runner --tcp=12434' : `Check that the Studio is awake and that ${o.registry.endpointSetting} points at its private address.`
+    const fix = o.local ? 'Open Docker Desktop and run: docker desktop enable model-runner --tcp=12434' : `Check that the Studio is awake, that its ssh tunnel is up, and that ${o.registry.endpointSetting} points at it.`
     lines.push({ status: 'no', name: 'Endpoint', text: `can't reach Docker Model Runner at ${o.host} (${why}). ${fix}` })
   }
 
-  if (!isLocal(o.host)) lines.push({ status: 'pending', name: 'llama.cpp', text: `the endpoint is another machine; run the doctor on the Studio to check its Docker build` })
+  if (!o.local) lines.push({ status: 'pending', name: 'llama.cpp', text: `the endpoint is another machine; run the doctor on the Studio to check its Docker build` })
   else if (!existsSync(o.libPath)) lines.push({ status: 'no', name: 'llama.cpp', text: `Docker's llama.cpp isn't at ${o.libPath}. Install Docker Desktop.` })
   else {
     const lib = readFileSync(o.libPath)
@@ -191,14 +233,21 @@ export async function diagnose(o: Options): Promise<{ lines: Line[]; code: numbe
     records.push([alias, m, checked.record])
   }
 
-  if (isLocal(o.host)) {
+  if (o.local) {
     const gpu = o.wiredLimitMb > 0 ? o.wiredLimitMb * 1024 * 1024 : o.totalMem * GPU_SHARE
     const sizes = records.flatMap(([, , r]) => (r ? [parseSize(r.config.size) ?? 0] : []))
     const need = sizes.reduce((a, b) => a + b, 0)
     const limit = `${gb(gpu)} for the GPU${o.wiredLimitMb > 0 ? ` (iogpu.wired_limit_mb=${o.wiredLimitMb})` : ` (macOS default, estimated at ${Math.round(GPU_SHARE * 100)}% as measured on the Mac mini)`}`
     if (!sizes.length) lines.push({ status: 'pending', name: 'Memory', text: `${gb(o.totalMem)}, about ${limit}; nothing to load yet` })
     else lines.push({ status: need < gpu ? 'ok' : 'no', name: 'Memory', text: `${gb(o.totalMem)}, about ${limit}; installed models take ${gb(need)} before caches${need < gpu ? '' : '. Raise the limit: sudo sysctl iogpu.wired_limit_mb=<MB>'}` })
-    if (o.freeDisk !== null) lines.push({ status: 'ok', name: 'Disk', text: `${gb(o.freeDisk)} free where Docker keeps models` })
+    if (o.freeDisk !== null) {
+      // a model still to build takes its source, its GGUF build and Model Runner's copy at once, until SERVING.md step 7
+      const pending = Object.entries(o.registry.models).filter(([alias]) => !records.some(([a, , r]) => a === alias && r)).map(([, m]) => m)
+      const need = pending.reduce((sum, m) => sum + disk(m), 0)
+      const free = `${gb(o.freeDisk)} free where Docker keeps models`
+      if (!pending.length) lines.push({ status: 'ok', name: 'Disk', text: `${free}; every model is installed` })
+      else lines.push({ status: need <= o.freeDisk ? 'ok' : 'no', name: 'Disk', text: `${free}; building ${pending.map((m) => m.name).join(' and ')} takes about ${gb(need)} (source, GGUF build and Model Runner's copy of each, until SERVING.md step 7)${need <= o.freeDisk ? '' : '. Free up space first.'}` })
+    }
   }
 
   let results: Record<string, unknown> | null = null
@@ -233,9 +282,11 @@ if (import.meta.main) {
     freeDisk = fs.bavail * fs.bsize
   } catch {}
   const live = process.argv.includes('--live')
+  const host = normalizeHost(process.env[registry.endpointSetting], registry.endpoint)
   const { lines, code, results } = await diagnose({
     registry,
-    host: normalizeHost(process.env[registry.endpointSetting], registry.endpoint),
+    host,
+    local: await loadsHere(host),
     live,
     libPath: DOCKER_LIB,
     store,

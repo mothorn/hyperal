@@ -99,7 +99,7 @@ export interface RetryInfo {
   error: ProviderError
 }
 
-// The scripted model used by tests and by `HYPERAL_FIXTURE=<file.json>` (provider/fixture.ts).
+// The scripted model used by tests and by `ASTEROW_FIXTURE=<file.json>` (or the older `HYPERAL_FIXTURE`; provider/fixture.ts).
 // Each chat() call consumes the next step.
 export type FixtureStep =
   | {
@@ -155,6 +155,8 @@ export interface Config {
   tools: string[] | null
   sessionsKept: number
   memoryShare: number
+  // Brave web search through Brave's own MCP server (web/brave.ts). Off unless --web-search or "webSearch": true.
+  webSearch: boolean
 }
 
 // ---------- permissions (permission/*) ----------
@@ -163,8 +165,9 @@ export interface Config {
 // secret: a read of a file whose name marks it as a secret; asks in every mode.
 export type Risk = 'safe' | 'normal' | 'danger' | 'secret'
 
+// web: a search that leaves this machine; its target is the query and its preview is everything sent with it.
 export interface PermissionRequest {
-  kind: 'edit' | 'bash' | 'read'
+  kind: 'edit' | 'bash' | 'read' | 'web'
   tool: string
   target: string
   preview: string
@@ -202,8 +205,10 @@ export interface ToolDisplay {
 
 export interface ToolOutcome {
   ok: boolean
-  // What the model reads. Already bounded by the tool; the loop redacts it before use.
+  // What the model reads and the session file keeps. Already bounded by the tool; the loop redacts it before use.
   content: string
+  // What the model reads in place of content until the turn ends; never written to the session file (web search excerpts).
+  ephemeral?: string
   display: ToolDisplay
 }
 
@@ -371,7 +376,8 @@ export type Entry =
       outputTokens: number | null
       at: string
     }
-  | { type: 'tool'; id: string; callId: string; name: string; ok: boolean; content: string; target: string; at: string }
+  // ephemeral lives only in memory for the turn that made it: the store never writes it (ToolOutcome.ephemeral).
+  | { type: 'tool'; id: string; callId: string; name: string; ok: boolean; content: string; target: string; at: string; ephemeral?: string }
   // From here on, the listed tool entries are sent as one-line stubs.
   | { type: 'clear'; toolEntryIds: string[]; at: string }
   // From here on, everything before firstKeptId is replaced by `summary`. firstKeptId is never a tool entry.
@@ -424,7 +430,7 @@ export type Relief = { kind: 'none' } | { kind: 'clear'; toolEntryIds: string[] 
 // ---------- loop events, consumed by the interface (ui/*) and by --json ----------
 
 export type LoopEvent =
-  | { type: 'start'; sessionId: string; model: string; workspace: string; mode: Mode; sandbox: boolean; network: boolean; resumed: boolean }
+  | { type: 'start'; sessionId: string; model: string; workspace: string; mode: Mode; sandbox: boolean; network: boolean; resumed: boolean; standIn?: boolean; webSearch?: boolean }
   | { type: 'thinking'; active: boolean }
   | { type: 'text'; delta: string }
   // A model reply was thrown away (a retry after a failed stream): the interface drops what it printed of it.

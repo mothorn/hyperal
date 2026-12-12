@@ -14,7 +14,7 @@ afterEach(() => {
 })
 
 function folder(name: string): string {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), `hyperal-e2e-${name}-`)))
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), `asterow-e2e-${name}-`)))
   made.push(dir)
   return dir
 }
@@ -39,7 +39,7 @@ interface Run {
 
 async function cli(args: string[], opts: { cwd: string; home: string; fixture?: string; log?: string; stdin?: string; env?: Record<string, string> }): Promise<Run> {
   const env: Record<string, string | undefined> = { ...process.env, ASTEROW_HOME: opts.home, NO_COLOR: '1', ...opts.env }
-  for (const name of ['HYPERAL_HOME', 'HYPERAL_FIXTURE', 'HYPERAL_FIXTURE_LOG', 'ASTEROW_FIXTURE', 'ASTEROW_FIXTURE_LOG']) if (!opts.env || !(name in opts.env)) delete env[name]
+  for (const name of ['HYPERAL_HOME', 'HYPERAL_FIXTURE', 'HYPERAL_FIXTURE_LOG', 'ASTEROW_FIXTURE', 'ASTEROW_FIXTURE_LOG', 'BRAVE_API_KEY', 'ASTEROW_MCP_FIXTURE', 'ASTEROW_MCP_FIXTURE_LOG', 'ASTEROW_MCP_FIXTURE_MODE']) if (!opts.env || !(name in opts.env)) delete env[name]
   if (opts.fixture) env.ASTEROW_FIXTURE = opts.fixture
   if (opts.log) env.ASTEROW_FIXTURE_LOG = opts.log
   const proc = Bun.spawn([BIN, ...args], { cwd: opts.cwd, env, stdin: opts.stdin === undefined ? 'ignore' : new Blob([opts.stdin]), stdout: 'pipe', stderr: 'pipe' })
@@ -134,6 +134,30 @@ test('ISC-86: headless in ask mode, an edit that would ask is refused with the f
   expect(events.at(-1)).toMatchObject({ type: 'result', outcome: 'done' })
 })
 
+test('ISC-214: through bin/asterow, rg hello * beside --pre=rm and find . * beside -delete are refused in plan mode and headless ask mode, and nothing is deleted', async () => {
+  const home = folder('home')
+  const cases = [
+    { command: 'rg hello *', files: { '--pre=rm': '', 'a.txt': 'hello\n', 'b.txt': 'hello\n' } },
+    { command: 'find . *', files: { '-delete': '', '.hidden/data.txt': 'data\n' } },
+  ]
+  for (const { command, files } of cases) {
+    for (const mode of ['plan', 'ask']) {
+      const ws = folder('planted')
+      for (const [name, text] of Object.entries(files)) {
+        mkdirSync(dirname(join(ws, name)), { recursive: true })
+        writeFileSync(join(ws, name), text)
+      }
+      const fixture = script([call('bash', { command }), say('Done.')])
+      const run = await cli(headless('look around', ['--mode', mode, '--json']), { cwd: ws, home, fixture })
+      const events = run.stdout.trim().split('\n').map((line) => JSON.parse(line) as { type: string; ok?: boolean; preview?: string })
+      const refused = events.find((event) => event.type === 'step' && event.ok === false)
+      expect({ command, mode, preview: refused?.preview }).toMatchObject({ command, mode, preview: expect.stringContaining(mode === 'plan' ? 'Plan mode is read-only' : 'needs approval') })
+      for (const [name, text] of Object.entries(files)) expect({ command, mode, name, text: readFileSync(join(ws, name), 'utf8') }).toEqual({ command, mode, name, text })
+      expect(events.at(-1)).toMatchObject({ type: 'result', outcome: 'done' })
+    }
+  }
+})
+
 test('ISC-96: the start line shows the folder, the mode, the sandbox state and the network state', async () => {
   const { repo, home } = sample()
   const run = await cli(headless('hello', ['--mode', 'edits']), { cwd: repo, home, fixture: script([say('Hi.')]) })
@@ -145,7 +169,7 @@ test('ISC-96: the start line shows the folder, the mode, the sandbox state and t
   expect(on.stderr).toContain('network on')
 })
 
-test('ISC-73: hyperal refuses to start in the home folder, a parent of it, or /', async () => {
+test('ISC-73: asterow refuses to start in the home folder, a parent of it, or /', async () => {
   const { repo, home } = sample()
   for (const where of [homedir(), dirname(homedir()), '/']) {
     const run = await cli(headless('hello', ['--cwd', where]), { cwd: repo, home, fixture: script([say('Hi.')]) })
@@ -158,7 +182,7 @@ test('ISC-102: SIGINT during a headless run exits 130 within three seconds and l
   const { repo, home } = sample()
   const stall = script([{ stall: true } as never])
   const log = join(folder('log'), 'requests.jsonl')
-  const proc = Bun.spawn([BIN, ...headless('wait for it')], { cwd: repo, env: { ...process.env, HYPERAL_HOME: home, HYPERAL_FIXTURE: stall, HYPERAL_FIXTURE_LOG: log, NO_COLOR: '1' }, stdout: 'pipe', stderr: 'pipe' })
+  const proc = Bun.spawn([BIN, ...headless('wait for it')], { cwd: repo, env: { ...process.env, ASTEROW_HOME: home, ASTEROW_FIXTURE: stall, ASTEROW_FIXTURE_LOG: log, NO_COLOR: '1' }, stdout: 'pipe', stderr: 'pipe' })
   for (let waited = 0; !existsSync(log) && waited < 5000; waited += 50) await Bun.sleep(50)
   expect(existsSync(log)).toBe(true)
   const sent = performance.now()
@@ -201,7 +225,7 @@ test('ISC-101: --resume from another folder is refused with the folder to change
   expect(run.stderr).toContain('Change to that folder')
 })
 
-test('ISC-114: hyperal sessions lists the folder\'s sessions with id, time and first prompt', async () => {
+test('ISC-114: asterow sessions lists the folder\'s sessions with id, time and first prompt', async () => {
   const { repo, home } = sample()
   await cli(headless('first question about the average'), { cwd: repo, home, fixture: script([say('a')]) })
   await cli(headless('second question'), { cwd: repo, home, fixture: script([say('b')]) })
@@ -212,7 +236,7 @@ test('ISC-114: hyperal sessions lists the folder\'s sessions with id, time and f
   expect((await cli(['sessions'], { cwd: folder('empty'), home })).stdout).toContain('No sessions')
 })
 
-test('ISC-159: hyperal diff prints the newest session\'s agent diff without starting a session', async () => {
+test('ISC-159: asterow diff prints the newest session\'s agent diff without starting a session', async () => {
   const { repo, home } = sample()
   await cli(headless(TASK, ['--mode', 'auto']), { cwd: repo, home, fixture: script(sampleScript().steps) })
   const count = () => readdirSync(join(home, 'sessions'), { recursive: true }).filter((name) => /session\.jsonl$/.test(String(name))).length
@@ -227,7 +251,7 @@ test('ISC-159: hyperal diff prints the newest session\'s agent diff without star
 test('ISC-116: a folder whose newest session ended mid-turn shows the unfinished task, and Enter continues it', async () => {
   const { repo, home } = sample()
   const log = join(folder('log'), 'killed.jsonl')
-  const proc = Bun.spawn([BIN, ...headless('fix the average please')], { cwd: repo, env: { ...process.env, HYPERAL_HOME: home, HYPERAL_FIXTURE: script([{ stall: true } as never]), HYPERAL_FIXTURE_LOG: log, NO_COLOR: '1' }, stdout: 'pipe', stderr: 'pipe' })
+  const proc = Bun.spawn([BIN, ...headless('fix the average please')], { cwd: repo, env: { ...process.env, ASTEROW_HOME: home, ASTEROW_FIXTURE: script([{ stall: true } as never]), HYPERAL_FIXTURE_LOG: log, NO_COLOR: '1' }, stdout: 'pipe', stderr: 'pipe' })
   for (let waited = 0; !existsSync(log) && waited < 5000; waited += 50) await Bun.sleep(50)
   proc.kill('SIGKILL')
   await proc.exited
@@ -242,12 +266,16 @@ test('ISC-116: a folder whose newest session ended mid-turn shows the unfinished
   expect(text.at(-1)).toBe('Continue the unfinished task.')
 })
 
-test('ISC-6: asterow doctor prints one line each for Bun, Git, ripgrep, Docker Model Runner, the model, Field, Trace and the sandbox', async () => {
+test('ISC-6: asterow doctor prints one line each for Bun, Git, ripgrep, Docker Model Runner, the model, Verse, Coda and the sandbox', async () => {
   const { repo, home } = sample()
   const run = await cli(['doctor', '--no-sandbox'], { cwd: repo, home, fixture: script([]) })
   const lines = run.stdout.trim().split('\n')
-  expect(lines.map((line) => line.slice(4, 13).trim())).toEqual(['Bun', 'Git', 'ripgrep', 'Docker', 'Model', 'Field', 'Trace', 'Sandbox'])
-  expect(lines.every((line) => line.startsWith('ok'))).toBe(true)
+  const core = lines.slice(0, 8)
+  expect(core.map((line) => line.slice(4, 13).trim())).toEqual(['Bun', 'Git', 'ripgrep', 'Docker', 'Model', 'Verse', 'Coda', 'Sandbox'])
+  expect(core.every((line) => line.startsWith('ok'))).toBe(true)
+  // Web search is off in this run, so its lines are information and don't fail the doctor.
+  expect(lines.slice(8).every((line) => line.startsWith('--') || line.startsWith('ok'))).toBe(true)
+  expect(lines[8]).toMatch(/^--  Web\s+off for this run/)
   expect(run.code).toBe(0)
   const down = await cli(['doctor', '--no-sandbox'], { cwd: repo, home, env: { MODEL_RUNNER_HOST: '127.0.0.1:9' } })
   expect(down.code).toBe(1)

@@ -1,6 +1,7 @@
 // The subcommands that don't start a session: sessions, models and diff.
 import { dirname } from 'node:path'
 import { visibleModels } from '../provider/models.ts'
+import { registryFor } from '../provider/registry.ts'
 import { createCheckpointStore } from '../session/checkpoint.ts'
 import { listSessions } from '../session/store.ts'
 import { createRenderer } from '../ui/render.ts'
@@ -56,7 +57,7 @@ export async function diffCommand(config: Config, cwd: string): Promise<number> 
 
 export async function modelsCommand(config: Config): Promise<number> {
   try {
-    for (const model of visibleModels(await makeProvider(config).listModels())) out(`${[model.name, `${(model.sizeBytes / 1e9).toFixed(1)} GB`, model.parameterSize].filter(Boolean).join("  ")}\n`)
+    for (const model of visibleModels(await makeProvider(config).listModels(), registryFor(config))) out(`${[model.name, `${(model.sizeBytes / 1e9).toFixed(1)} GB`, model.parameterSize].filter(Boolean).join("  ")}\n`)
     return 0
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)} ${error instanceof ProviderError ? error.hint : ""}\n`.replace(" \n", "\n"))

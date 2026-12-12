@@ -349,7 +349,7 @@ test('fixture: a step that is none of reply, error or stall fails as fatal with 
 })
 
 test('fixture: with logPath every request is appended as one JSON line', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'hyperal-f5-'))
+  const dir = mkdtempSync(join(tmpdir(), 'asterow-f5-'))
   try {
     const logPath = join(dir, 'requests.jsonl')
     const provider = createFixtureProvider({ steps: [says('one'), says('two')] }, { logPath })
@@ -365,7 +365,7 @@ test('fixture: with logPath every request is appended as one JSON line', async (
 })
 
 test('fixture: loadFixture reads a script file and refuses a file that is not one', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'hyperal-f5-'))
+  const dir = mkdtempSync(join(tmpdir(), 'asterow-f5-'))
   try {
     const good = join(dir, 'good.json')
     const script: FixtureScript = {

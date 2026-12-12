@@ -13,6 +13,9 @@ export interface LoopDeps extends Omit<RunDeps, 'offered' | 'tools'> {
   provider: Provider
   model: string
   tools: Map<string, ToolDef>
+  // Tools this run adds on top of the session's saved list (web search, only when --web-search is on). They are never
+  // written into the session, so a resumed session offers them only when its new run turns them on.
+  liveTools?: ToolSchema[]
   estimator: Estimator
   budget: Budget
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>
@@ -33,8 +36,16 @@ const now = () => new Date().toISOString()
 const isAbort = (error: unknown) => error instanceof Error && error.name === 'AbortError'
 
 function frozenTools(deps: LoopDeps): ToolSchema[] {
+  const live = deps.liveTools ?? []
+  const added = new Set(live.map((schema) => schema.name))
   const head = deps.store.entries().find((entry) => entry.type === 'session')
-  return head?.type === 'session' ? head.tools : [...deps.tools.values()].map((tool) => tool.schema)
+  const saved = head?.type === 'session' ? head.tools : [...deps.tools.values()].map((tool) => tool.schema)
+  return [...saved.filter((schema) => !added.has(schema.name)), ...live]
+}
+
+// Web search excerpts are read during the turn that fetched them and then dropped; the saved titles and links stay.
+function dropEphemeral(deps: LoopDeps): void {
+  for (const entry of deps.store.entries()) if (entry.type === 'tool' && entry.ephemeral !== undefined) delete entry.ephemeral
 }
 
 function request(deps: LoopDeps, messages: ChatRequest['messages'], tools: ToolSchema[], numPredict: number): ChatRequest {
@@ -236,6 +247,7 @@ export async function runTurn(deps: LoopDeps, userText: string, signal: AbortSig
     else fail(`Something went wrong inside Asterow Workbench: ${error instanceof Error ? error.message : String(error)}.`, 'The session is saved, so you can continue it.')
   }
 
+  dropEphemeral(deps)
   const otherChanged = await changedSince(deps.workspace, before).catch(() => [])
   if (answer !== '') ui.handle({ type: 'answer', text: answer })
   const report = ledger.report({ outcome, steps, durationMs: Date.now() - began, contextPct: contextPct(deps, tools), otherChanged, message })

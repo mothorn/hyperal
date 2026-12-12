@@ -7,7 +7,7 @@ import { buildSampleRepo, sampleScript, TASK } from './sample.ts'
 
 const root = resolve(import.meta.dir, '..')
 const live = process.argv.includes('--live')
-// --live runs Trace unless --model names another installed model, like the 9B stand-in before the Studio arrives.
+// --live runs Coda unless --model names another installed model, like the 9B stand-in before the Studio arrives.
 const at = process.argv.indexOf('--model')
 const model = at > 0 && process.argv[at + 1] ? ['--model', process.argv[at + 1]!] : []
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')

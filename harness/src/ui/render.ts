@@ -20,6 +20,8 @@ export interface StartInfo {
   mode: Mode
   sandbox: boolean
   network: boolean
+  // Shown only when on: each search sends its query to Brave.
+  webSearch?: boolean
 }
 
 export interface HelpEntry {
@@ -286,6 +288,7 @@ export function createRenderer(opts: RendererOptions): Renderer {
         modeStyle(theme, info.mode)(MODE_WORD[info.mode]),
         info.sandbox ? theme.sub(short ? 'sbx on' : 'sandbox on') : theme.warn(short ? 'sbx off' : 'sandbox off'),
         info.network ? theme.warn(short ? 'net on' : 'network on') : theme.sub(short ? 'net off' : 'network off'),
+        ...(info.webSearch ? [theme.warn(short ? 'web on' : 'web search on')] : []),
       ].join(theme.faint(g.sep))
     const where = folder(oneLine(info.workspace))
     const rest = space - width(words(false)) - width(g.sep) >= Math.min(12, width(where)) ? words(false) : words(true)
@@ -296,12 +299,12 @@ export function createRenderer(opts: RendererOptions): Renderer {
   // The start screen: the mark beside the facts when they fit at their shortest, the facts alone when the mark doesn't,
   // and one line when not even they do. The workspace, the model and the mode are in every one.
   function welcome(event: Extract<LoopEvent, { type: 'start' }>): string {
-    const tag = own(event.model) ? '' : `${g.sep}stand-in`
+    const tag = (event.standIn ?? !own(event.model)) ? `${g.sep}stand-in` : ''
     const title = `${theme.bold(NAME)} ${theme.faint(pkg.version)}`
     const modelName = oneLine(event.model)
     const model = (space: number) => `${theme.accent(clippedStart(modelName, Math.max(6, space - width(tag))))}${tag ? theme.sub(tag) : ''}`
     const where = folder(oneLine(event.workspace))
-    const switches = [modeStyle(theme, event.mode)(MODE_WORD[event.mode]), event.sandbox ? theme.sub('sandbox on') : theme.warn('sandbox off'), event.network ? theme.warn('network on') : theme.sub('network off')].join(theme.faint(g.sep))
+    const switches = [modeStyle(theme, event.mode)(MODE_WORD[event.mode]), event.sandbox ? theme.sub('sandbox on') : theme.warn('sandbox off'), event.network ? theme.warn('network on') : theme.sub('network off'), ...(event.webSearch ? [theme.warn('web search on')] : [])].join(theme.faint(g.sep))
     const label = (word: string) => theme.faint(pad(word, 7))
     const facts = (space: number): string[] => [
       title,

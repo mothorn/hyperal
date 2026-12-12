@@ -14,7 +14,7 @@ let ws: string
 let log: string[]
 
 beforeEach(() => {
-  ws = realpathSync(mkdtempSync(join(tmpdir(), 'hyperal-write-')))
+  ws = realpathSync(mkdtempSync(join(tmpdir(), 'asterow-write-')))
   log = []
 })
 

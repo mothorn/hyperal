@@ -18,7 +18,7 @@ let ws: string
 let outside: string
 
 beforeEach(() => {
-  base = realpathSync(mkdtempSync(join(tmpdir(), 'hyperal-paths-')))
+  base = realpathSync(mkdtempSync(join(tmpdir(), 'asterow-paths-')))
   ws = join(base, 'ws')
   outside = join(base, 'outside')
   mkdirSync(join(ws, 'src'), { recursive: true })
@@ -169,8 +169,8 @@ test('ISC-72: reading inside .git stays allowed, and so do names that only look 
 })
 
 test('ISC-87: secret-looking file names are recognised, and their templates are not', () => {
-  const secret = ['.env', '.env.local', '.env.production', 'config/.env', 'server.pem', 'tls/private.key', 'cert.p12', 'id_rsa', 'id_rsa.pub', 'id_ed25519', '.netrc', '.npmrc', 'credentials', 'credentials.json', 'secrets.yaml', 'deploy/secrets.json', '.ENV', 'SERVER.PEM']
-  const plain = ['.env.example', '.env.sample', '.env.template', '.envrc', 'environment.ts', 'README.md', 'src/key.ts', 'keys.md', 'pem.txt', 'secrets', 'my-secrets.md', 'npmrc.md', 'src/credential-form.tsx', 'id_dsa']
+  const secret = ['.env', '.env.local', '.env.production', 'config/.env', 'server.pem', 'tls/private.key', 'cert.p12', 'id_rsa', 'id_rsa.pub', 'id_ed25519', '.netrc', '.npmrc', '.envrc', 'app/.envrc', '.ENVRC', 'credentials', 'credentials.json', 'secrets.yaml', 'deploy/secrets.json', '.ENV', 'SERVER.PEM']
+  const plain = ['.env.example', '.env.sample', '.env.template', '.envrc.example', 'environment.ts', 'README.md', 'src/key.ts', 'keys.md', 'pem.txt', 'secrets', 'my-secrets.md', 'npmrc.md', 'src/credential-form.tsx', 'id_dsa']
   for (const path of secret) expect([path, isSecretPath(path)]).toEqual([path, true])
   for (const path of plain) expect([path, isSecretPath(path)]).toEqual([path, false])
 })

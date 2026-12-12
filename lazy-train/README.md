@@ -59,12 +59,13 @@ Apps can talk to it too, through Model Runner's OpenAI-style API at `http://loca
   - A `---` inside an answer is fine, since only a `---` followed by `USER:` starts a new example.
 - The optional 4th argument, `steps`, sets how long to train. The default goes over your examples twice.
 - The new model reads up to 16,384 tokens at a time (less if the model itself can't), which keeps its memory use sensible. To change that, put `LAZY_TRAIN_CONTEXT=32768` (or another number) before `zsh lazy-train.sh`.
-- If a model is too new for the tools, delete the hidden `.venv` and `.tools` folders (Cmd-Shift-. shows them in Finder) to get the newest tools on the next run.
+- If a model is too new for llama.cpp, run `zsh lazy-train.sh --update-converter` to get its newest converter. If it's too new for MLX, delete the hidden `.venv` folder (Cmd-Shift-. shows it in Finder), and the next run sets up the newest training tools.
+- It never runs code that comes with a model. It downloads no `.py` files, and it loads tokenizers and runs llama.cpp's converter with Hugging Face's remote code turned off, so a model that needs its own code to load is refused.
 - To move or share it, copy the folder anywhere, or zip it without `.venv`, `.tools` and `runs`. Moving it after setup is fine too.
 
 ## What it does
 1. Checks the examples file, then the model: its type, size, chat format, and your disk space.
-2. Downloads the model once (kept in `~/.cache/huggingface`).
+2. Downloads the model once (kept in `~/.cache/huggingface`), without any of its Python files.
 3. Trains a DoRA with Apple's MLX: an add-on to the model's last 16 layers that learns only the `AI:` answers. A DoRA is a stronger kind of LoRA that also learns how big each weight row should be. Big models train on a 4-bit copy so they fit in memory, and models not stored in bfloat16 train on a float32 copy so the training stays stable.
 4. Adds what it learned to the original model files, converts them with llama.cpp (plus the image part, for models that see images), and adds the model to Docker Model Runner. Your `SYSTEM:` text goes into the model's chat template, and the script checks that the template writes conversations exactly the way training saw them before it adds anything. A model whose training went unstable (NaN) is never added.
 5. If macOS briefly stops the GPU to keep your screen responsive, which can happen while you use the Mac, it carries on from its last checkpoint by itself.

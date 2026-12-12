@@ -25,8 +25,8 @@ function put(root: string, name: string, content: string): void {
 
 // The workspace path is deliberately the one os.tmpdir() gives, not its real path, which differs on macOS.
 function setup(files: Record<string, string> = {}) {
-  const ws = mkdtempSync(join(tmpdir(), 'hyperal-ckpt-ws-'))
-  const session = mkdtempSync(join(tmpdir(), 'hyperal-ckpt-session-'))
+  const ws = mkdtempSync(join(tmpdir(), 'asterow-ckpt-ws-'))
+  const session = mkdtempSync(join(tmpdir(), 'asterow-ckpt-session-'))
   made.push(ws, session)
   for (const [name, content] of Object.entries(files)) put(ws, name, content)
   const store = createCheckpointStore(session, ws)

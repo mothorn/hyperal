@@ -40,6 +40,8 @@ interface Settled {
   target: string
   ok: boolean
   content: string
+  // Read by the model until the turn ends, never saved (ToolOutcome.ephemeral).
+  ephemeral?: string
 }
 
 const firstLine = (text: string): string => text.split('\n').find((line) => line.trim() !== '')?.trim() ?? ''
@@ -184,11 +186,14 @@ export async function runToolCalls(
       preview: outcome.display.preview ?? (outcome.ok ? '' : content),
       durationMs: Date.now() - began,
     })
-    return { call: item.call, name: item.name, target: shown, ok: outcome.ok, content }
+    const ephemeral = outcome.ephemeral === undefined ? undefined : bounded(deps, outcome.ephemeral)
+    return { call: item.call, name: item.name, target: shown, ok: outcome.ok, content, ...(ephemeral === undefined ? {} : { ephemeral }) }
   }
 
   const record = (done: Settled): void => {
-    deps.store.append({ type: 'tool', id: randomUUID(), callId: done.call.id, name: done.name, ok: done.ok, content: done.content, target: done.target, at: new Date().toISOString() })
+    const at = new Date().toISOString()
+    const ephemeral = done.ephemeral === undefined ? {} : { ephemeral: done.ephemeral }
+    deps.store.append({ type: 'tool', id: randomUUID(), callId: done.call.id, name: done.name, ok: done.ok, content: done.content, target: done.target, at, ...ephemeral })
   }
 
   const readOnly = (item: Planned | undefined): boolean => item?.kind === 'run' && item.tool.readOnly

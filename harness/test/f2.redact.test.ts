@@ -101,7 +101,7 @@ test('ISC-69: a long text with one token in the middle loses only the token', ()
 })
 
 test('ISC-69: a token inside a tool result never reaches the session file or the model', async () => {
-  const ws = realpathSync(mkdtempSync(join(tmpdir(), 'hyperal-redact-')))
+  const ws = realpathSync(mkdtempSync(join(tmpdir(), 'asterow-redact-')))
   try {
     const [, hf] = TOKENS[5] as [string, string]
     const [, aws] = TOKENS[9] as [string, string]

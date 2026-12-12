@@ -17,6 +17,7 @@ import { buildTools } from '../tools/index.ts'
 import { locate, statOrNull } from '../tools/paths.ts'
 import { createFileTracker } from '../tools/tracker.ts'
 import type { Approver, Config, Entry, FileTracker, LoopEvent, Provider, SessionStore, ToolDef, ToolSchema, Ui } from '../types.ts'
+import { openWebSearch, type WebSearch } from '../web/brave.ts'
 
 export interface Connection {
   config: Config
@@ -27,6 +28,8 @@ export interface Connection {
   entry: RegistryModel | null
   tools: Map<string, ToolDef>
   schemas: ToolSchema[]
+  // Brave web search, when this run turned it on. Its tools are offered on top of the session's and never saved with it.
+  web: WebSearch | null
 }
 
 export function makeProvider(config: Config, env: Record<string, string | undefined> = process.env): Provider {
@@ -46,7 +49,8 @@ export async function connect(config: Config, env: Record<string, string | undef
   const contextTokens = fitWindow(info, config.contextTokens, config.outputTokens)
   const fitted = contextTokens === config.contextTokens ? config : { ...config, contextTokens }
   const tools = buildTools(fitted)
-  return { config: fitted, provider, model: chosen.name, standIn: chosen.standIn, entry: chosen.entry, tools, schemas: [...tools.values()].map((tool) => tool.schema) }
+  const web = fitted.webSearch ? await openWebSearch(fitted, env) : null
+  return { config: fitted, provider, model: chosen.name, standIn: chosen.standIn, entry: chosen.entry, tools, schemas: [...tools.values()].map((tool) => tool.schema), web }
 }
 
 // A resumed session keeps what the agent read and wrote. The log holds no stamps, so a file counts as still read only
@@ -91,10 +95,12 @@ export async function openSession(conn: Connection, opts: { cwd: string; resume:
     store = createSession(config.home, opts.cwd, { model: conn.model, system: buildSystemPrompt({ model: conn.model, env, instructions, entry: conn.entry }), tools: conn.schemas })
     pruneSessions(config.home, opts.cwd, config.sessionsKept)
   }
+  const webTools = conn.web?.tools ?? []
   const deps: LoopDeps = {
     provider: conn.provider,
     model: conn.model,
-    tools: conn.tools,
+    tools: new Map([...conn.tools, ...webTools.map((tool) => [tool.schema.name, tool] as const)]),
+    liveTools: webTools.map((tool) => tool.schema),
     config,
     workspace: opts.cwd,
     store,
@@ -112,5 +118,5 @@ export async function openSession(conn: Connection, opts: { cwd: string; resume:
 
 export function startEvent(conn: Connection, sessionId: string, workspace: string, resumed: boolean): Extract<LoopEvent, { type: 'start' }> {
   const { config } = conn
-  return { type: 'start', sessionId, model: conn.model, workspace, mode: config.mode, sandbox: config.sandbox, network: config.network, resumed }
+  return { type: 'start', sessionId, model: conn.model, workspace, mode: config.mode, sandbox: config.sandbox, network: config.network, resumed, standIn: conn.standIn, webSearch: conn.web !== null }
 }

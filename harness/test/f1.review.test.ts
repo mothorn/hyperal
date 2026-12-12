@@ -11,7 +11,7 @@ import { createSession } from '../src/session/store.ts'
 import { createInput, type Input } from '../src/ui/input.ts'
 import type { Entry, FixtureScript, FixtureStep, PermissionRequest } from '../src/types.ts'
 
-const BIN = resolve(import.meta.dir, '..', 'bin', 'hyperal')
+const BIN = resolve(import.meta.dir, '..', 'bin', 'asterow')
 const made: string[] = []
 const pids: number[] = []
 afterEach(() => {
@@ -24,7 +24,7 @@ afterEach(() => {
 })
 
 function folder(name: string): string {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), `hyperal-review-${name}-`)))
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), `asterow-review-${name}-`)))
   made.push(dir)
   return dir
 }
@@ -46,10 +46,9 @@ interface Run {
 }
 
 async function cli(args: string[], opts: { cwd: string; home: string; fixture?: string; stdin?: string }): Promise<Run> {
-  const env: Record<string, string | undefined> = { ...process.env, HYPERAL_HOME: opts.home, NO_COLOR: '1' }
-  delete env.HYPERAL_FIXTURE
-  delete env.HYPERAL_FIXTURE_LOG
-  if (opts.fixture) env.HYPERAL_FIXTURE = opts.fixture
+  const env: Record<string, string | undefined> = { ...process.env, ASTEROW_HOME: opts.home, NO_COLOR: '1' }
+  for (const name of ['HYPERAL_HOME', 'HYPERAL_FIXTURE', 'HYPERAL_FIXTURE_LOG', 'ASTEROW_FIXTURE_LOG']) delete env[name]
+  if (opts.fixture) env.ASTEROW_FIXTURE = opts.fixture
   const proc = Bun.spawn([BIN, ...args], { cwd: opts.cwd, env, stdin: opts.stdin === undefined ? 'ignore' : new Blob([opts.stdin]), stdout: 'pipe', stderr: 'pipe' })
   const [stdout, stderr, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited])
   return { code, stdout, stderr }
@@ -136,7 +135,7 @@ test('ISC-66: SIGINT during an interactive turn cancels it and kills the running
   const script = fixture([call('bash', { command: 'echo $$ > child.pid; exec sleep 30' }), say('unreachable')])
   const proc = Bun.spawn([BIN, '--no-sandbox', '--mode', 'auto'], {
     cwd: repo,
-    env: { ...process.env, HYPERAL_HOME: home, HYPERAL_FIXTURE: script, NO_COLOR: '1' },
+    env: { ...process.env, ASTEROW_HOME: home, ASTEROW_FIXTURE: script, NO_COLOR: '1' },
     stdin: 'pipe',
     stdout: 'pipe',
     stderr: 'pipe',
@@ -179,8 +178,8 @@ const MODELS = [
 const quiet = { handle() {} }
 
 async function open(model: string, steps: FixtureStep[], repo: string, home: string, resume: string | null) {
-  const config = { ...defaultConfig({ HYPERAL_HOME: home }), sandbox: false, mode: 'auto' as const, model, retryBaseMs: 1 }
-  const conn = await connect(config, { HYPERAL_FIXTURE: fixture(steps, MODELS) })
+  const config = { ...defaultConfig({ ASTEROW_HOME: home }), sandbox: false, mode: 'auto' as const, model, retryBaseMs: 1 }
+  const conn = await connect(config, { ASTEROW_FIXTURE: fixture(steps, MODELS) })
   return openSession(conn, { cwd: repo, resume, interactive: false, ui: quiet, approver: null })
 }
 

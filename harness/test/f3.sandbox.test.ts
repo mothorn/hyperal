@@ -27,7 +27,7 @@ let spillDir: string
 let scratch: string[]
 
 beforeEach(() => {
-  ws = realpathSync(mkdtempSync(join(tmpdir(), 'hyperal-sbx-')))
+  ws = realpathSync(mkdtempSync(join(tmpdir(), 'asterow-sbx-')))
   spillDir = join(ws, '.spill')
   scratch = []
 })
@@ -55,7 +55,7 @@ const plainRun = (command: string, cwd = ws) =>
 
 // A profile built for a home folder inside the temp folder, so nothing here touches the real one.
 function fakeHome(projectName = 'project') {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'hyperal-home-')))
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'asterow-home-')))
   scratch.push(base)
   const layout = {
     base,
@@ -103,8 +103,8 @@ function makeRepo(dir: string): void {
 }
 
 sandboxed('ISC-88: inside the sandbox a command can write to the workspace and to the temporary folder, and its tools run', async () => {
-  const inTmp = join(tmpdir(), `hyperal-sbx-${suffix()}.txt`)
-  const inSlashTmp = join('/tmp', `hyperal-sbx-${suffix()}.txt`)
+  const inTmp = join(tmpdir(), `asterow-sbx-${suffix()}.txt`)
+  const inSlashTmp = join('/tmp', `asterow-sbx-${suffix()}.txt`)
   scratch.push(inTmp, inSlashTmp)
   const result = await sandboxRun(`echo a > in-ws.txt && mkdir sub && echo c > sub/c.txt && echo b > "${inTmp}" && echo d > "${inSlashTmp}" && cat in-ws.txt`)
   expect(result).toMatchObject({ exitCode: 0, output: 'a\n' })
@@ -121,7 +121,7 @@ sandboxed('ISC-88: inside the sandbox a command can write to the workspace and t
 }, SLOW)
 
 sandboxed('ISC-89: inside the sandbox a command cannot create a file in the home folder', async () => {
-  const name = `.hyperal-sandbox-test-${suffix()}`
+  const name = `.asterow-sandbox-test-${suffix()}`
   const target = join(homedir(), name)
   scratch.push(target)
   try {
@@ -309,10 +309,10 @@ function toolContext(over: { sandbox: boolean }): ToolContext {
 }
 
 test('ISC-95: when the sandbox cannot be applied a command is not run, unless the session was started without it', async () => {
-  const saved = process.env.HYPERAL_SANDBOX_EXEC
+  const saved = process.env.ASTEROW_SANDBOX_EXEC
   try {
     for (const broken of [join(ws, 'no-such-sandbox-exec'), '/usr/bin/false']) {
-      process.env.HYPERAL_SANDBOX_EXEC = broken
+      process.env.ASTEROW_SANDBOX_EXEC = broken
       const gone = join(ws, 'ran.txt')
       await expect(bashTool.plan({ command: `echo ran > "${gone}"` }, toolContext({ sandbox: true }))).rejects.toThrow(/was not run.*--no-sandbox/s)
       expect(existsSync(gone)).toBe(false)
@@ -325,8 +325,8 @@ test('ISC-95: when the sandbox cannot be applied a command is not run, unless th
     }
     expect((await sandboxStatus()).available).toBe(false)
   } finally {
-    if (saved === undefined) delete process.env.HYPERAL_SANDBOX_EXEC
-    else process.env.HYPERAL_SANDBOX_EXEC = saved
+    if (saved === undefined) delete process.env.ASTEROW_SANDBOX_EXEC
+    else process.env.ASTEROW_SANDBOX_EXEC = saved
   }
 }, SLOW)
 

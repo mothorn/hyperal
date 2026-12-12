@@ -33,6 +33,7 @@ export function defaultConfig(env: Record<string, string | undefined> = process.
     tools: null,
     sessionsKept: 30,
     memoryShare: 11 / 16,
+    webSearch: false,
   }
 }
 
@@ -72,6 +73,7 @@ export function loadConfig(overrides: Partial<Config> = {}, env: Record<string, 
     deny: [...(file.permissions?.deny ?? []), ...(overrides.permissions?.deny ?? [])],
   }
   if (!MODES.includes(merged.mode)) throw new Error(`Unknown mode "${merged.mode}". Use ask, edits, plan or auto.`)
+  if (typeof merged.webSearch !== 'boolean') throw new Error('webSearch in config.json has to be true or false.')
   if (merged.outputTokens >= merged.contextTokens) throw new Error('outputTokens has to be smaller than contextTokens.')
   return merged
 }

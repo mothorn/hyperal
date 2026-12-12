@@ -33,7 +33,7 @@ function fixture(steps: unknown[]): string {
 
 async function run(bin: string, args: string[], cwd: string, env: Record<string, string>, files?: { out: string; err: string }) {
   const clean: Record<string, string | undefined> = { ...process.env, NO_COLOR: '1', ...env }
-  for (const name of ['ASTEROW_HOME', 'ASTEROW_FIXTURE', 'ASTEROW_FIXTURE_LOG', 'HYPERAL_HOME', 'HYPERAL_FIXTURE', 'HYPERAL_FIXTURE_LOG']) if (!(name in env)) delete clean[name]
+  for (const name of ['ASTEROW_HOME', 'ASTEROW_FIXTURE', 'ASTEROW_FIXTURE_LOG', 'HYPERAL_HOME', 'HYPERAL_FIXTURE', 'HYPERAL_FIXTURE_LOG', 'BRAVE_API_KEY', 'ASTEROW_MCP_FIXTURE', 'ASTEROW_MCP_FIXTURE_LOG', 'ASTEROW_MCP_FIXTURE_MODE']) if (!(name in env)) delete clean[name]
   const proc = Bun.spawn([bin, ...args], { cwd, env: clean, stdin: 'ignore', stdout: files ? Bun.file(files.out) : 'pipe', stderr: files ? Bun.file(files.err) : 'pipe' })
   const code = await proc.exited
   const stdout = files ? readFileSync(files.out, 'utf8') : await new Response(proc.stdout as ReadableStream).text()
@@ -177,7 +177,7 @@ test('ISC-208: with stdout and stderr redirected to files, -p keeps the 0.1 cont
 
 // ---------- ISC-209 to ISC-211: Asterow's models ----------
 
-test('ISC-209: --model field and --model trace run the registry\x27s IDs, the default is trace, and a missing one is an error naming asterow doctor', async () => {
+test('ISC-209: --model verse and --model coda, and the older field, trace, spark and titan, run the same installed IDs, the default is coda, and a missing one is an error naming asterow doctor', async () => {
   const home = folder('home')
   const repo = folder('repo')
   buildSampleRepo(repo)
@@ -188,7 +188,8 @@ test('ISC-209: --model field and --model trace run the registry\x27s IDs, the de
     return path
   }
   const both = script(['asterow-field:31b-bf16', 'asterow-trace:35b-a3b-bf16', 'hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M'])
-  for (const [flag, id] of [['field', 'asterow-field:31b-bf16'], ['trace', 'asterow-trace:35b-a3b-bf16'], ['titan', 'asterow-trace:35b-a3b-bf16']] as const) {
+  const pairs = [['verse', 'asterow-field:31b-bf16'], ['field', 'asterow-field:31b-bf16'], ['spark', 'asterow-field:31b-bf16'], ['coda', 'asterow-trace:35b-a3b-bf16'], ['trace', 'asterow-trace:35b-a3b-bf16'], ['titan', 'asterow-trace:35b-a3b-bf16']] as const
+  for (const [flag, id] of pairs) {
     const result = await run(BIN, ['-p', 'hello', '--json', '--no-sandbox', '--model', flag], repo, { ASTEROW_HOME: home, ASTEROW_FIXTURE: both })
     expect(result.code).toBe(0)
     expect(JSON.parse(result.stdout.split('\n')[0]!)).toMatchObject({ type: 'start', model: id })
@@ -197,7 +198,7 @@ test('ISC-209: --model field and --model trace run the registry\x27s IDs, the de
   expect(JSON.parse(fallback.stdout.split('\n')[0]!).model).toBe('asterow-trace:35b-a3b-bf16')
   const missing = await run(BIN, ['-p', 'hello', '--no-sandbox'], repo, { ASTEROW_HOME: home, ASTEROW_FIXTURE: script(['hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M']) })
   expect(missing.code).toBe(1)
-  expect(missing.stderr).toContain('Asterow Trace (asterow-trace:35b-a3b-bf16)')
+  expect(missing.stderr).toContain('Asterow Coda (asterow-trace:35b-a3b-bf16)')
   expect(missing.stderr).toContain('asterow doctor')
   expect(missing.stdout).toBe('')
 })
@@ -212,7 +213,7 @@ test('ISC-210: the memory check is only for a model on this machine: a Mac Studi
   expect(wire).toMatch(/isLocalHost\(config\.modelHost\)\) checkModelFits/)
 })
 
-test('ISC-211: asterow doctor prints a line for field and for trace: what each maps to, tools and images, or pending when not installed', async () => {
+test('ISC-211: asterow doctor prints a line for Verse and for Coda: what each maps to, tools and images, or pending when not installed', async () => {
   const home = folder('home')
   const repo = folder('repo')
   buildSampleRepo(repo)
@@ -220,9 +221,9 @@ test('ISC-211: asterow doctor prints a line for field and for trace: what each m
   writeFileSync(path, JSON.stringify({ steps: [], models: [{ name: 'asterow-trace:35b-a3b-bf16', sizeBytes: 1e9, parameterSize: '' }] }))
   const result = await run(BIN, ['doctor', '--no-sandbox'], repo, { ASTEROW_HOME: home, ASTEROW_FIXTURE: path })
   const lines = result.stdout.trim().split('\n')
-  expect(lines.find((line) => line.slice(4, 13).trim() === 'Field')).toBe("--  Field     pending: asterow-field:31b-bf16 isn't installed at http://127.0.0.1:12434")
-  expect(lines.find((line) => line.slice(4, 13).trim() === 'Trace')).toMatch(/^ok  Trace\s+asterow-trace:35b-a3b-bf16, can call tools, reads images$/)
-  expect(lines.find((line) => line.slice(4, 13).trim() === 'Model')).toContain('asterow-trace:35b-a3b-bf16 (Asterow Trace)')
+  expect(lines.find((line) => line.slice(4, 13).trim() === 'Verse')).toBe("--  Verse     pending: asterow-field:31b-bf16 isn't installed at http://127.0.0.1:12434")
+  expect(lines.find((line) => line.slice(4, 13).trim() === 'Coda')).toMatch(/^ok  Coda\s+asterow-trace:35b-a3b-bf16, can call tools, reads images$/)
+  expect(lines.find((line) => line.slice(4, 13).trim() === 'Model')).toContain('asterow-trace:35b-a3b-bf16 (Asterow Coda)')
   expect(result.code).toBe(0)
 })
 

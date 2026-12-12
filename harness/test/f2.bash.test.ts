@@ -18,7 +18,7 @@ let spillDir: string
 let pids: number[]
 
 beforeEach(() => {
-  ws = realpathSync(mkdtempSync(join(tmpdir(), 'hyperal-bash-')))
+  ws = realpathSync(mkdtempSync(join(tmpdir(), 'asterow-bash-')))
   spillDir = join(ws, '.spill')
   pids = []
 })
@@ -104,7 +104,7 @@ test('ISC-61: a non-zero exit is an ordinary result carrying the exit code and t
   expect((await run('echo fine')).exitCode).toBe(0)
   expect((await run('exit 255')).exitCode).toBe(255)
   expect((await run('kill -9 $$')).exitCode).toBe(137)
-  expect((await run('this-command-does-not-exist-hyperal')).exitCode).toBe(127)
+  expect((await run('this-command-does-not-exist-asterow')).exitCode).toBe(127)
   expect((await run('echo "unclosed')).output).toMatch(/unexpected EOF/)
 
   const { ctx, records } = context()
@@ -308,11 +308,11 @@ test('ISC-67: a command runs without any variable whose name holds KEY, TOKEN, S
   }
   expect(result.output).not.toMatch(/=[a-f]$/m)
 
-  process.env.HYPERAL_TEST_API_TOKEN = 'leak'
+  process.env.ASTEROW_TEST_API_TOKEN = 'leak'
   try {
-    expect((await run('env')).output).not.toContain('HYPERAL_TEST_API_TOKEN')
+    expect((await run('env')).output).not.toContain('ASTEROW_TEST_API_TOKEN')
   } finally {
-    delete process.env.HYPERAL_TEST_API_TOKEN
+    delete process.env.ASTEROW_TEST_API_TOKEN
   }
   expect(scrubEnv({ a: '1', AUTH_TOKEN: '2', b: undefined })).toEqual({ a: '1' })
   const marker = (await run('echo "$ASTEROW_CMD"')).output.trim()
